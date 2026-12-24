@@ -1,5 +1,9 @@
 # Bloodlines Creation Kit
 
+> **This program is in alpha.** It has been tested a lot, also in the real game, but expect bugs, and some things will
+> still change. Keep a copy of the mods you make with it, and please
+> [report](https://github.com/bbnng/bloodlines-creation-kit/issues) what goes wrong.
+
 An editor for *Vampire: The Masquerade – Bloodlines*, in the spirit of Skyrim's Creation Kit. Look at the game's
 maps in 3D, move things around, write conversations and quests, make items and characters, and try it all in the
 game. No programming needed.
@@ -8,9 +12,6 @@ game. No programming needed.
 [Bloodlines Script Extender](https://github.com/bbnng/bloodlines-script-extender) (BLSE),
 `Bin\loader\blse\mods\<your mod>`. Switch that mod off and the game is as it was. Most changes are saved as a few
 lines that say what is different, so several mods can change the same map or file.
-
-> This is an early version. Keep a copy of mods you care about, and please
-> [report](https://github.com/bbnng/bloodlines-creation-kit/issues) what goes wrong.
 
 ## Requirements
 
