@@ -16,7 +16,7 @@ use crate::import_dialog::{After, Recipe, new_name, solid_of, surfaces};
 use crate::look_dialog::{Export, ItemLook};
 use crate::state::Notice;
 
-const NO_COMPILER: &str = "The game's model compiler (SDKBinaries/studiomdl.exe) is missing. It comes with the Unofficial Patch, if its SDK is chosen in the installer.";
+const NO_COMPILER: &str = "The game's model compiler (SDKBinaries/studiomdl.exe) is missing. It comes with the Bloodlines SDK, a free download: its folder SDKBinaries belongs beside Vampire.exe.";
 
 pub fn tools() -> Vec<(Tool, Run)> {
     vec![tool("change_item_look", "Give an item a new model", Nature::Outside, "Makes all models of a weapon or another item from one file of Blender or another program (FBX, OBJ, glTF): in a man's and a woman's hand, through the player's eyes, on the ground and in the inventory, and draws its small picture. Hands and animations stay those of the item, so begin with create_item from a weapon that is held the same way. A model that does not stand as save_for_blender writes it is turned and sized to lie over the old one. The files go into the chosen mod right away; the item's change has to be saved. Look at the result with take_picture and its `model_man`.", object(&["item", "file"], json!({

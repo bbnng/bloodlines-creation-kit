@@ -606,8 +606,8 @@ impl EditorState {
         if self.defs.classes.is_empty() {
             self.tell(
                 Tone::Info,
-                "The game's SDK is not installed",
-                "The list of objects, their explanations and your own models need it. The Unofficial Patch brings it: run its installer again and choose the SDK. Keep a copy of your mods first, and install BLSE again afterwards.",
+                "The Bloodlines SDK is not in this game",
+                "The list of objects, their explanations and your own models need it. It is a free download: Help > Guide > Getting started says where, and where to put it.",
             );
         }
         self.told.0 = Some(folder);

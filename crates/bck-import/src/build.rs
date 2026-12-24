@@ -63,13 +63,13 @@ pub fn name_problem(name: &str) -> Option<String> {
     (!name.contains('/')).then(|| "A folder of your own first, like my_mod/lamp.".into())
 }
 
-/// Where the SDK of the Unofficial Patch may be: beside the game's program, or where older versions put it.
+/// Where the Bloodlines SDK may be: beside the game's program, or where older versions of the Unofficial Patch put it.
 pub fn sdk_folders(game: &Path) -> Vec<PathBuf> {
     let folders = [Some(game), game.parent()].into_iter().flatten();
     folders.flat_map(|f| [f.join("SDKBinaries"), f.join("Patch_Extras/Developer Tools/Bloodlines SDK/SDKBinaries")]).collect()
 }
 
-/// The model compiler that comes with the SDK of the Unofficial Patch.
+/// The model compiler that comes with the Bloodlines SDK.
 pub fn find_compiler(game: &Path) -> Option<PathBuf> {
     sdk_folders(game).into_iter().map(|f| f.join("studiomdl.exe")).find(|p| p.is_file())
 }

@@ -5,14 +5,15 @@
 ## What you need
 
 - Windows 10 or 11 (64-bit), and a graphics card that supports DirectX 12. Nearly every card of the last ten years does.
-- The game, with the **Unofficial Patch** installed. In its installer, choose the **SDK** too. The editor takes the list
-  of all objects from it, and it needs it for your own models. You don't have to start the SDK yourself.
+- The game, with the **Unofficial Patch** installed.
 - **BLSE** (Bloodlines Script Extender), the newest version. The game needs it to load what you make.
   [Download it here](https://github.com/bbnng/bloodlines-script-extender/releases), and copy its `Bin` folder into the
   game's folder.
-
-Do you have the patch already, but not the SDK? You have it if there is a folder called `SDKBinaries` next to
-`Vampire.exe`. If not, run the patch's installer again and choose the SDK.
+- **The Bloodlines SDK**, a free download by Psycho-A. Get it from [ModDB](https://www.moddb.com/mods/vtmb-unofficial-patch/downloads/bloodlines-sdk)
+  or [Planet Vampire](https://planetvampire.freeforums.net/thread/219/bloodlines-sdk), and copy its folder
+  `SDKBinaries` into the game's folder, next to `Vampire.exe`. The editor takes the list of all objects from it, and it
+  needs it for your own models. You don't have to start the SDK yourself. If there already is a folder with this name,
+  you have it: older versions of the Unofficial Patch came with it.
 
 > Install the Unofficial Patch first and BLSE second. If you ever install the patch again, install BLSE again too:
 > the patch deletes it, **together with your mods**. Keep a copy of your mods somewhere else.

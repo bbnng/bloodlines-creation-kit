@@ -5,7 +5,7 @@
 You can bring in models from Blender, or from any other program that saves **FBX**, **OBJ** or **glTF** (`.glb`). The
 textures come with them. They can be inside the file or lie next to it, as PNG, JPG, TGA or BMP.
 
-You don't have to convert anything yourself, but you need the Unofficial Patch's SDK. See
+You don't have to convert anything yourself, but you need the Bloodlines SDK. See
 [Getting started](getting-started.md#what-you-need).
 
 ## A thing for a map

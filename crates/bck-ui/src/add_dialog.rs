@@ -189,7 +189,7 @@ pub fn view(s: &EditorState, k: &'static Kit, add: &AddObject, layer: &mut Vec<E
     }
     if hits.is_empty() {
         let body = if s.defs.classes.is_empty() {
-            "The list of objects comes with the game's SDK (SDKBinaries\\vampire.fgd), which is not in this game folder."
+            "The list of objects comes with the Bloodlines SDK (SDKBinaries\\vampire.fgd), which is not in this game folder."
         } else {
             "No object has all these words in its name or description."
         };

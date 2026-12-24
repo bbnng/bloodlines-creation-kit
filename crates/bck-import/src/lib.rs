@@ -1,5 +1,5 @@
 //! Models from other programs (FBX, OBJ, glTF) as models of the game, with their textures, saved
-//! into a mod. The game's own model compiler, that comes with the Unofficial Patch's SDK, makes the
+//! into a mod. The game's own model compiler, that comes with the Bloodlines SDK, makes the
 //! files; everything around it happens here.
 
 mod arms;

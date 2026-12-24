@@ -15,8 +15,11 @@ lines that say what is different, so several mods can change the same map or fil
 ## Requirements
 
 - Windows 10 or 11, 64-bit, and a graphics card with DirectX 12.
-- *Vampire: The Masquerade – Bloodlines* with the **Unofficial Patch**. Choose the SDK in its installer too: it gives
-  the editor the descriptions of all objects, and is needed for your own models.
+- *Vampire: The Masquerade – Bloodlines* with the **Unofficial Patch**.
+- The **Bloodlines SDK** by Psycho-A, a free download from [ModDB](https://www.moddb.com/mods/vtmb-unofficial-patch/downloads/bloodlines-sdk)
+  or [Planet Vampire](https://planetvampire.freeforums.net/thread/219/bloodlines-sdk): copy its folder
+  `SDKBinaries` into the game folder. It gives the editor the descriptions of all objects, and is needed for your own
+  models.
 - [BLSE](https://github.com/bbnng/bloodlines-script-extender/releases), the newest version. The editor also opens
   without it, but the game needs it to play what you make.
 
@@ -118,7 +121,7 @@ computer; no recording is sent anywhere.
 - [Rune](https://github.com/anomalyco/rune) for the window, and the authors of all other libraries in it.
 - The CMU Pronouncing Dictionary, LibriSpeech and its alignments, from which the lip sync was taught; see
   [THIRD-PARTY.md](THIRD-PARTY.md).
-- The Unofficial Patch team, also for its SDK, and Troika Games for the game. This is a fan project and is not
+- The Unofficial Patch team, Psycho-A and everybody behind the Bloodlines SDK, and Troika Games for the game. This is a fan project and is not
   affiliated with Troika, Activision or Paradox Interactive.
 
 ## License

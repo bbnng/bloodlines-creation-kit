@@ -256,7 +256,7 @@ impl EditorState {
     }
 
     pub fn no_compiler(&mut self) {
-        let why = "The game's model compiler is missing: SDKBinaries\\studiomdl.exe. It comes with the Unofficial Patch, if its SDK is chosen in the installer.";
+        let why = "The game's model compiler is missing: SDKBinaries\\studiomdl.exe. It comes with the Bloodlines SDK: see Help > Guide > Getting started.";
         self.tell(Tone::Bad, "The model cannot be made", why);
     }
 

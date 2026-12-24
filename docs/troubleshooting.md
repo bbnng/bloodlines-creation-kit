@@ -52,7 +52,7 @@ The save probably has an item in it from a mod that is no longer there. Switch t
 | Problem | Why, and what to do |
 |---|---|
 | It can't find the game | Use **File > Choose game folder…** and choose the folder that has `Vampire.exe` in it. |
-| The list of objects is empty | The Unofficial Patch's SDK is missing. Copy your mods somewhere safe, run the patch's installer again and choose the SDK, then install BLSE again. |
+| The list of objects is empty | The Bloodlines SDK is missing. [Getting started](getting-started.md#what-you-need) says where to get it. |
 | I can't import models | The same: the SDK is missing. |
 | I don't see something I put into the map | Press **F** to go to it. Look at the eyes in the list on the left, and press <kbd>Alt</kbd>+<kbd>H</kbd>. |
 | Mistakes after I changed files by hand | **File > Read everything again** (<kbd>Ctrl</kbd>+<kbd>R</kbd>) |
