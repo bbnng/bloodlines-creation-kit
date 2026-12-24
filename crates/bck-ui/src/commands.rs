@@ -11,6 +11,9 @@ use crate::import_dialog::choose_model;
 use crate::picture_dialog::choose_picture;
 use crate::state::{LeftTab, Tone};
 
+/// Where the guide is, with its pictures.
+pub const GUIDE: &str = "https://github.com/bbnng/bloodlines-creation-kit/blob/main/docs/README.md";
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Command {
     OpenMap,
@@ -83,6 +86,7 @@ pub enum Command {
     Conflicts,
     Organizer,
     Assistants,
+    Guide,
     Shortcuts,
     About,
 }
@@ -141,7 +145,7 @@ pub const MENUS: [(&str, &[Option<Command>]); 5] = [
         ],
     ),
     ("Tools", &[Some(Find), Some(Items), Some(Stats), Some(Outfits), Some(Shops), Some(Quests), Some(Voices), None, Some(CheckMap), Some(CheckScripts), Some(Play), Some(GameLog), None, Some(Mods), Some(Conflicts), Some(ModFolder), Some(Organizer), None, Some(Assistants)]),
-    ("Help", &[Some(Shortcuts), Some(About)]),
+    ("Help", &[Some(Guide), Some(Shortcuts), Some(About)]),
 ];
 
 /// Commands that only have a key.
@@ -238,6 +242,7 @@ impl Command {
             Conflicts => "Conflicts between mods",
             Organizer => "Mod Organizer…",
             Assistants => "AI assistants…",
+            Guide => "Guide",
             Shortcuts => "Keyboard and mouse",
             About => "About",
         }
@@ -295,6 +300,7 @@ impl Command {
             CheckMap => "Ctrl+K",
             CheckScripts => "Ctrl+Shift+K",
             Play => "F5",
+            Guide => "F1",
             Shortcuts => "Ctrl+/",
             _ => "",
         }
@@ -538,6 +544,11 @@ impl Command {
             Conflicts => s.open_conflicts(),
             Organizer => s.dialog = Some(Dialog::Organizer),
             Assistants => s.show_assistants(),
+            // a test must not open a browser
+            Guide => match if crate::settings::is_picture_run() { Ok(()) } else { tx.open_url(GUIDE) } {
+                Ok(()) => s.tell(Tone::Info, "The guide opens in your browser", GUIDE),
+                Err(e) => s.tell(Tone::Bad, "The guide could not be opened", format!("{GUIDE}\n{e}")),
+            },
             Shortcuts => s.dialog = Some(Dialog::Shortcuts),
             About => s.dialog = Some(Dialog::About),
         }

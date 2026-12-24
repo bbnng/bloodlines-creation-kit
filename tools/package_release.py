@@ -103,10 +103,11 @@ if in_workflow and needs_runtime:
     raise SystemExit('the program needs the C++ runtime: build it with RUSTFLAGS=-C target-feature=+crt-static')
 
 texts, count = licenses()
+guide = [f'{folder}/{f}' for folder in ('docs', 'docs/images') for f in sorted(os.listdir(folder)) if os.path.isfile(f'{folder}/{f}')]
 os.makedirs('dist', exist_ok=True)
 archive = f"dist/Bloodlines-Creation-Kit-{tag or version}{'' if in_workflow else '-local'}.zip"
 with zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-    for source, name in ((EXE, 'bck-app.exe'), ('README.md', 'README.md'), ('docs/MCP.md', 'docs/MCP.md'), ('LICENSE', 'LICENSE.txt'),
+    for source, name in ((EXE, 'bck-app.exe'), ('README.md', 'README.md'), *((f, f) for f in guide), ('LICENSE', 'LICENSE.txt'),
                          ('NOTICE', 'NOTICE.txt'), ('THIRD-PARTY.md', 'THIRD-PARTY.md')):
         z.write(source, FOLDER + name)
     z.writestr(FOLDER + 'Licenses of libraries.txt', texts)

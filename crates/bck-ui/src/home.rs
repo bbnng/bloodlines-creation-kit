@@ -104,6 +104,12 @@ pub fn view(s: &EditorState, k: &'static Kit) -> El {
         .child(glyph(&glyphs::FOLDER, 16.0, theme::accent()))
         .child(about.child(muted(k, saved).truncate()))
         .child(choose);
+    let guide = Button::new("Guide")
+        .variant(ButtonVariant::Ghost)
+        .control_size(ControlSize::Small)
+        .on_press(|s: &mut EditorState, tx: &mut Tx| Command::Guide.run(s, tx))
+        .build(k)
+        .key("start-guide");
     let keys = Button::new("Keys and mouse")
         .variant(ButtonVariant::Ghost)
         .control_size(ControlSize::Small)
@@ -117,7 +123,7 @@ pub fn view(s: &EditorState, k: &'static Kit) -> El {
             .px(24.0)
             .gap(20.0)
             .child(
-                row().w_full().center_y().child(title(k, "Bloodlines Creation Kit")).child(el().grow(1.0)).child(keys),
+                row().w_full().center_y().child(title(k, "Bloodlines Creation Kit")).child(el().grow(1.0)).child(guide).child(keys),
             )
             .child(own)
             .child(row().w_full().gap(24.0).items_start().child(ways).child(list)),

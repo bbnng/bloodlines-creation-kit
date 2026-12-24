@@ -262,7 +262,8 @@ fn calls(line: &str) -> Vec<(bool, &str, Option<u32>)> {
                 let (title, rest) = rest[1..].split_once(quote)?;
                 let rest = rest.trim_start();
                 let rest = match sets {
-                    true => rest.strip_prefix(',')?,
+                    // a connection in a map cannot hold a comma: `$` stands for it (see `Connection`)
+                    true => rest.strip_prefix([',', '$'])?,
                     false => rest.strip_prefix(')').map_or("", |r| r.trim_start().trim_start_matches(['=', '<', '>', '!'])),
                 };
                 let rest = rest.trim_start();
@@ -313,6 +314,8 @@ mod tests {
         let line = r#"pc.GetQuestState("Merc") == 2 and G.X; FindPlayer().SetQuest('A b', 3); x = GetQuestState( \"C\" )"#;
         assert_eq!(calls(line), [(true, "A b", Some(3)), (false, "Merc", Some(2)), (false, "C", None)]);
         assert_eq!(calls("SetQuest(name, 2) SetQuestX SetQuest('a'"), []);
+        let wrapped = "exec chr(44).join('''if FindPlayer().GetQuestState('A') == 1: FindPlayer().SetQuest('A'$ 2)'''.split('$'))";
+        assert_eq!(calls(wrapped), [(true, "A", Some(2)), (false, "A", Some(1))]);
     }
 
     #[test]

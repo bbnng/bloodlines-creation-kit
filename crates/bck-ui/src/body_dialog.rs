@@ -323,6 +323,7 @@ pub fn view(s: &EditorState, k: &'static Kit, b: &NewBody, layer: &mut Vec<El>) 
         .on_close(close)
         .width(820.0)
         .fit()
+        .body_scrollable(true)
         .body_padded(true)
         .child(row().w_full().gap(20.0).child(left).child(right))
         .footer(footer([

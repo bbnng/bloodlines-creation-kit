@@ -2,6 +2,7 @@
 //! words, with its model, who sells it and where it is. It is a face of the items' data files.
 
 use std::borrow::Cow;
+use std::collections::HashSet;
 
 use bck_formats::keyvalues::Node;
 use bck_project::catalog::Entry;
@@ -322,6 +323,13 @@ impl EditorState {
             // a list that names it often is one place
             let data = |f: &Found| texts.as_deref().is_some_and(|t| t.files[f.file].sort == TextSort::Data);
             places.dedup_by(|a, b| a.file == b.file && data(a));
+            // and so is a line of a conversation, or a function
+            let mut seen = HashSet::new();
+            places.retain(|f| texts.as_deref().is_some_and(|t| match t.files[f.file].sort {
+                TextSort::Dialogue => seen.insert((f.file, t.place(*f).to_string())),
+                TextSort::Script => t.function(*f).is_none_or(|name| seen.insert((f.file, name.to_owned()))),
+                _ => true,
+            }));
             let effects = self.catalog.as_deref().map(|c| c.effects.clone()).unwrap_or_default();
             if let Some(d) = front(self) {
                 if let Some(pane) = &mut d.item {
@@ -475,6 +483,11 @@ fn part(pane: &ItemPane, part: Part, s: &EditorState, k: &'static Kit, layer: &m
         let switch = matches!(slot.field.input, Input::Switch);
         match (small, waiting.take()) {
             (true, None) => waiting = Some((field, switch)),
+            // their words stand beside them: two lines where there is no room for both
+            (true, Some((first, true))) if switch => {
+                let wide = |e: El| e.grow(1.0).flex_basis(200.0).min_w(0.0);
+                out.push(row().w_full().gap(4.0).flex_wrap().child(wide(first)).child(wide(field)));
+            }
             (true, Some((first, other))) => {
                 let (first, field) = (low(first, other, switch), low(field, switch, other));
                 out.push(row().w_full().gap(12.0).child(half(first)).child(half(field)));
@@ -526,7 +539,7 @@ fn field_view(pane: &ItemPane, i: usize, slot: &Slot, edit: &TextEdit, s: &Edito
                 })
                 .build(k)
                 .key(key);
-            return row().w_full().h(30.0).center_y().help(f.help).child(toggle);
+            return row().h(30.0).center_y().help(f.help).child(toggle);
         }
         Input::Choice(list) if list.iter().map(|c| c.1.len()).sum::<usize>() <= 15 => {
             let names: Vec<&str> = list.iter().map(|c| c.1).collect();

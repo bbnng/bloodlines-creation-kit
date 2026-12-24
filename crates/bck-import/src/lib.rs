@@ -25,7 +25,7 @@ pub use body::{Body, Face, Fitted, Hung, import_body};
 pub use finer::Restored;
 pub use icon::{icon, icon_files, own_icon};
 pub use picture::{ENDINGS as PICTURE_ENDINGS, Poster, Replaced, is_picture, open_picture, png, poster_files, poster_width, replace_texture, restore_texture, texture_of, texture_picture};
-pub use build::{Made, Options, Solid, find_compiler, import, model_path, name_problem};
+pub use build::{Made, Options, Solid, find_compiler, import, model_path, name_problem, sdk_folders};
 pub use read::{Picture, Source, SourceMaterial, Vertex, is_source, read};
 pub use scene::{body_scene, look_scene, scene_of};
 pub use weapon::{Hold, Role, Weapon, import_weapon};

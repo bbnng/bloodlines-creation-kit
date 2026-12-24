@@ -296,7 +296,7 @@ pub fn view(s: &EditorState, k: &'static Kit, layer: &mut Vec<El>) {
         }
         Dialog::NewQuest { name, area } => crate::quests::new_quest(k, name, *area, layer),
         Dialog::NewStats { from, name, for_objects } => crate::stat_window::new_view(s, k, from, name, !for_objects.is_empty(), layer),
-        Dialog::NewDialogue { path, .. } => new_dialogue(s, k, path, layer),
+        Dialog::NewDialogue { path, for_objects } => new_dialogue(s, k, path, for_objects.is_some(), layer),
         Dialog::Sell { item, merchants, new } => {
             let mut list = col().w_full();
             for (place, name, sells) in merchants {
@@ -483,7 +483,7 @@ fn labeled(k: &Kit, label: &str, input: El, note: Option<El>) -> El {
     col().w_full().gap(4.0).child(muted(k, label)).child(input).children(note)
 }
 
-fn new_dialogue(s: &EditorState, k: &'static Kit, path: &TextEdit, layer: &mut Vec<El>) {
+fn new_dialogue(s: &EditorState, k: &'static Kit, path: &TextEdit, for_character: bool, layer: &mut Vec<El>) {
     let problem = new_dialogue_problem(&s.vfs, path.text.trim());
     let field = TextInput::new(path)
         .label("File")
@@ -499,6 +499,7 @@ fn new_dialogue(s: &EditorState, k: &'static Kit, path: &TextEdit, layer: &mut V
         .key("dialogue-path");
     let note = match &problem {
         Some(p) => hint(k, p.clone()).color(k.c.danger.fg),
+        None if for_character => hint(k, "The character gets it as their conversation."),
         None => hint(k, "Then choose it as the conversation of a character in a map."),
     };
     rune_kit::Dialog::new("new-dialogue", "New conversation")

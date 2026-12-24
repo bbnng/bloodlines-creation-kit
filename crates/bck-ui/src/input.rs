@@ -23,6 +23,8 @@ pub struct Transform {
     at: Vec2,
     /// Started on a handle: ends when the button is released.
     by_handle: bool,
+    /// People move over the floor, not along the picture, where they would sink into it.
+    on_floor: bool,
     snap: bool,
     pub offset: Vec3,
     pub angle: f32,
@@ -39,6 +41,14 @@ pub struct Mouse {
     shift: bool,
     /// What the last click found, to go through things behind each other.
     last_pick: Vec<SceneEntityId>,
+    /// The button that is down has only ended a move: it does nothing else until it is up.
+    ended_move: bool,
+}
+
+/// Where a ray from above meets the level `z`; `None` toward the horizon.
+fn on_level((from, dir): (Vec3, Vec3), z: f32) -> Option<Vec3> {
+    let along = (z - from.z) / dir.z;
+    (dir.z < -0.02 && along > 0.0).then(|| from + dir * along)
 }
 
 impl EditorState {
@@ -51,8 +61,10 @@ impl EditorState {
         }
         self.commit_property();
         let Some(drag) = self.scene.begin_transform() else { return false };
+        let on_floor = self.scene.selected().and_then(|id| self.scene.get(id)).is_some_and(crate::character::is_character);
         self.mouse.transform = Some(Transform {
             mode,
+            on_floor,
             axis,
             typed: String::new(),
             drag,
@@ -100,6 +112,13 @@ impl EditorState {
                         let along = |p: Vec2| axis_offset(ray(p), pivot, axis);
                         let moved = along(t.at).zip(along(from)).map_or(0.0, |(a, b)| a - b);
                         axis.dir() * round(moved, view.grid)
+                    }
+                    (None, None) if t.on_floor => {
+                        let under = |p: Vec2| on_level(ray(p), pivot.z);
+                        match under(t.at).zip(under(from)) {
+                            Some((a, b)) => Vec3::from((a - b).to_array().map(|v| round(v, view.grid))),
+                            None => t.offset, // above the horizon there is no floor
+                        }
                     }
                     (None, None) => {
                         let cam = &view.camera;
@@ -223,6 +242,7 @@ impl EditorState {
                         _ => false,
                     };
                     self.mouse.last_pick.clear();
+                    self.mouse.ended_move = true;
                     return;
                 }
                 if button == PointerButton::Primary {
@@ -230,6 +250,7 @@ impl EditorState {
                 }
                 self.mouse.flying = button == PointerButton::Secondary;
             }
+            (Phase::Move, _) if self.mouse.ended_move => {}
             (Phase::Move, button) => {
                 let step = travel - self.mouse.last;
                 self.mouse.last = travel;
@@ -246,6 +267,7 @@ impl EditorState {
                     _ => {}
                 }
             }
+            (Phase::Up, _) if std::mem::take(&mut self.mouse.ended_move) => {} // that click only ended a move
             (Phase::Up, button) => {
                 self.mouse.flying = false;
                 if self.mouse.transform.as_ref().is_some_and(|t| t.by_handle) {
@@ -354,5 +376,20 @@ impl EditorState {
         self.mouse.shift = false;
         self.mouse.flying = false;
         self.viewport.fly_keys.clear();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn people_are_moved_over_the_floor() {
+        let eye = Vec3::new(0.0, 0.0, 64.0);
+        let hit = on_level((eye, Vec3::new(1.0, 0.0, -1.0)), 4.0).unwrap();
+        assert_eq!(hit, Vec3::new(60.0, 0.0, 4.0));
+        assert_eq!(on_level((eye, Vec3::X), 4.0), None);
+        assert_eq!(on_level((eye, Vec3::new(1.0, 0.0, 0.5)), 4.0), None);
+        assert_eq!(on_level((eye, Vec3::NEG_Z), 100.0), None); // the level is above the eye
     }
 }

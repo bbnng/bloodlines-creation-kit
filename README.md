@@ -15,8 +15,8 @@ lines that say what is different, so several mods can change the same map or fil
 ## Requirements
 
 - Windows 10 or 11, 64-bit, and a graphics card with DirectX 12.
-- *Vampire: The Masquerade – Bloodlines* with the **Unofficial Patch**. Its SDK (`SDKBinaries` in the game folder)
-  gives the editor the descriptions of all objects, and is needed for your own models.
+- *Vampire: The Masquerade – Bloodlines* with the **Unofficial Patch**. Choose the SDK in its installer too: it gives
+  the editor the descriptions of all objects, and is needed for your own models.
 - [BLSE](https://github.com/bbnng/bloodlines-script-extender/releases), the newest version. The editor also opens
   without it, but the game needs it to play what you make.
 
@@ -25,6 +25,12 @@ lines that say what is different, so several mods can change the same map or fil
 Download the zip from the [releases page](https://github.com/bbnng/bloodlines-creation-kit/releases), extract it
 wherever you like and start `bck-app.exe`. The editor finds the game by itself; otherwise use **File > Choose game
 folder**. To remove it, delete its folder; your settings are in `%LOCALAPPDATA%\BloodlinesCreationKit`.
+
+## The guide
+
+**[Read the guide](docs/README.md)**: how to install and use the editor, a
+[first mod step by step](docs/first-mod.md) with pictures, a page for everything you can make, how to share your mod,
+and what to do when something doesn't work. It is also in the download, and under **Help > Guide** in the editor.
 
 ## Your first change
 

@@ -607,7 +607,7 @@ impl EditorState {
             self.tell(
                 Tone::Info,
                 "The game's SDK is not installed",
-                "The list of objects, their explanations and your own models need it. The Unofficial Patch brings it: run its installer again and choose the SDK.",
+                "The list of objects, their explanations and your own models need it. The Unofficial Patch brings it: run its installer again and choose the SDK. Keep a copy of your mods first, and install BLSE again afterwards.",
             );
         }
         self.told.0 = Some(folder);
@@ -1143,8 +1143,8 @@ fn read_game(folder: &Path) -> Result<Game, String> {
         .flat_map(|n| n.children())
         .filter_map(|n| Some((n.key.to_ascii_lowercase(), n.as_text()?.to_owned())))
         .collect();
-    let sdk = [Some(folder), folder.parent()].into_iter().flatten().map(|f| f.join("SDKBinaries"));
-    let read = |name: &str| sdk.clone().find_map(|dir| std::fs::read(dir.join(name)).ok()).map(|b| text::decode(&b));
+    let sdk = bck_import::sdk_folders(folder);
+    let read = |name: &str| sdk.iter().find_map(|dir| std::fs::read(dir.join(name)).ok()).map(|b| text::decode(&b));
     let mut defs = Definitions::default();
     if let Some(main) = read("vampire.fgd") {
         defs.read(&main, &read);

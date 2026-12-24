@@ -254,6 +254,7 @@ pub fn view(s: &EditorState, k: &'static Kit, edit: &ConnectionEdit, layer: &mut
         .on_close(close)
         .width(500.0)
         .fit()
+        .body_scrollable(true)
         .body_padded(true)
         .child(body)
         .footer(footer([

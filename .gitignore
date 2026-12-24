@@ -7,6 +7,7 @@
 
 # Pictures and files taken from the game
 *.png
+!/docs/images/*.png
 *.vpk
 *.bsp
 *.mdl

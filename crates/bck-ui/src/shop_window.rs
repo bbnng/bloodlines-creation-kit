@@ -325,7 +325,7 @@ fn goods_row(n: usize, r: &Row, s: &EditorState, k: &'static Kit, layer: &mut Ve
         }
     };
     let when = dropdown(s, k, format!("goods-from-{n}"), "From when on it is there", story_words(from), Some(&from.to_string()), options, set, layer);
-    let out = row().w_full().gap(8.0).center_y().child(name).child(row().w(270.0).child(when));
+    let out = row().w_full().gap(8.0).center_y().child(name).child(row().grow(0.7).flex_basis(0.0).min_w(0.0).max_w(270.0).child(when));
     out.child(icon_button(k, &format!("goods-remove-{n}"), &theme::TRASH, "Sell it no more", move |s, _| {
         if let Some(d) = front(s) {
             d.change_shop(|file, shop| file.remove(&[shop[0], shop[1], at]));
