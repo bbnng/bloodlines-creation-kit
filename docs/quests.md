@@ -1,48 +1,49 @@
 # Quests
 
-[← The guide](README.md)
+[← User Guide](README.md)
 
-Open **Tools > Quests** (<kbd>Ctrl</kbd>+<kbd>J</kbd>). On the left are all quests of the game, sorted by the part of the
-journal they are in. In the middle are the stages of the quest you clicked.
+Open **Tools > Quests** (<kbd>Ctrl</kbd>+<kbd>J</kbd>). The left panel lists every quest grouped by journal hub, and the
+center panel shows the stages for the selected quest.
 
 ![A quest](images/quest.png)
 
-## Stages
+## Quest stages
 
-A quest is a list of stages. Each one has:
+Each quest consists of up to 20 stages. Every stage defines:
 
-- the text that the player reads **in the journal**
-- whether the quest **goes on**, or ends with **success** or **failure**
-- **experience points** and **money** that the player gets when the quest comes here
+- **In the journal:** The log entry displayed to the player.
+- **Outcome:** Whether the quest continues, or completes as a **Success** or **Failure**.
+- **Rewards:** Optional **Experience points** and **Money** granted upon reaching this stage.
 
-The reward comes automatically. Don't give the money again in the conversation.
+Stage rewards are awarded automatically by the engine, so don't also grant the same money or XP in the dialogue action
+that triggers the stage.
 
-A quest doesn't have to go through the stages in order. For a quest with two endings, make one stage for each ending and
-move the quest to the right one. There can be 20 stages at most.
+Stages do not have to run sequentially. For branching quests with multiple endings, create a separate stage for each
+outcome and jump directly to whichever stage matches the player's choice.
 
-## Moving a quest on
+## Advancing a quest
 
-A quest never moves by itself. Something has to move it:
+Quests never progress on their own; something has to set each stage:
 
-- **a reply in a conversation**: What happens > **Move a quest on**
-- **something in a map**: a [connection](maps.md#connections-when-this-happens-do-that) with What else happens >
-  **Move a quest on**
+- **Dialogue replies:** What happens > **Move a quest on**
+- **Map entities:** A [connection](maps.md#connections) with What else happens > **Move a quest on**
 
-Under each stage you see what moves the quest there. Click it to go to that place. If it says "Nothing in the game moves
-the quest here", the player can never reach this stage.
+Beneath each stage, the editor lists every dialogue, map entity, and script that sets it. Click any entry to jump
+directly to that reference. If a stage reads "Nothing in the game moves the quest here", it is currently unreachable.
 
-This is also the best way to find out how a quest of the game works: open it, and click through the places.
+This cross-reference view is also a great way to study how vanilla Bloodlines quests are structured.
 
-## Asking about a quest
+## Checking quest state
 
-In conversations and connections, use **Only if > Quest**. Before the quest has begun, it is at **stage 0**.
+In dialogues and connections, use **Only if > Quest** to branch on the current stage. Before a quest has started, its
+stage is `0`.
 
-A good habit: give the reply that starts your quest the condition "Quest is stage 0". Then the player can't start it
-twice.
+As a rule of thumb, add `Quest is stage 0` to the dialogue reply that starts your quest so the player cannot accept it
+more than once.
 
 ## Good to know
 
-- The game reads quests only when it starts. After you change one, start the game again.
-- A saved game remembers at which stage each quest is.
-- There are four parts in the journal: Santa Monica, Downtown, Hollywood and Chinatown.
-- Test all endings. **Play** takes you right into the map each time, with nothing done yet.
+- Quest definitions are loaded only when the game starts. Restart the game after editing quests.
+- Save files store each quest's current stage by title.
+- The journal has four hub sections: Santa Monica, Downtown, Hollywood, and Chinatown.
+- Test every branch and ending. **Play** launches straight into the active map with a fresh state each time.

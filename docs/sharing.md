@@ -1,22 +1,22 @@
 # Sharing your mod
 
-[← The guide](README.md)
+[← User Guide](README.md)
 
-Your mod is one folder. To give it to somebody, you give them that folder.
+A mod is a single self-contained folder. Packaging it for other players just means zipping that folder up cleanly.
 
-## Before you share it
+## Pre-release checklist
 
-- [ ] Everything is saved.
-- [ ] **Tools > Check map** and **Tools > Check scripts** find nothing in your mod.
-- [ ] You have played it from start to finish, best with a **new game** or a save from before the maps you changed.
-- [ ] You have the right to share everything in it: models, pictures, recordings, and voices.
+- [ ] All changes are saved.
+- [ ] **Tools > Check map** and **Tools > Check scripts** report no issues in your mod.
+- [ ] You tested the mod end-to-end on a **new game** or a save from before entering any edited maps.
+- [ ] You have the rights to redistribute every bundled asset (models, textures, audio, voices).
 
-## Give it a name and a version
+## Setting metadata in `mod.ini`
 
-Choose **Tools > Show the mod's folder** and open `mod.ini` with Notepad. It looks like this. Lines you don't have yet can
-be added:
+Choose **Tools > Show the mod's folder** and open `mod.ini` in Notepad (or any text editor). Fill in or add your mod's
+details:
 
-```
+```ini
 [mod]
 name = The Lost Watch
 version = 1.0
@@ -24,49 +24,50 @@ author = Your name
 description = A small quest in the Surfside Diner.
 ```
 
-## Make the zip
+## Creating the zip archive
 
-1. In the window that **Tools > Show the mod's folder** opened, go up one folder. Now you see your mod's folder itself.
-2. Right-click it and choose **Compress to ZIP file** (Windows 11), or **Send to > Compressed (zipped) folder**
+1. In the Explorer window opened by **Tools > Show the mod's folder**, navigate up one level so you can see your mod's
+   folder itself.
+2. Right-click the folder and select **Compress to ZIP file** (Windows 11) or **Send to > Compressed (zipped) folder**
    (Windows 10).
 
-When you open the zip, there should be one folder with your mod's name, and `mod.ini` should be inside it.
+Inside the resulting zip, there should be a single top-level folder matching your mod name, with `mod.ini` directly
+inside it. From there you can upload it to [Nexus Mods](https://www.nexusmods.com/vampirebloodlines) or wherever you
+prefer.
 
-You can upload it to [Nexus Mods](https://www.nexusmods.com/vampirebloodlines), for example.
+## Sample install notes
 
-## What to tell people
+Feel free to copy and adapt this snippet for your mod page:
 
-Copy this and change what you need:
-
-> **Requirements:** the Unofficial Patch, and the newest
+> **Requirements:** Unofficial Patch and the latest
 > [Bloodlines Script Extender (BLSE)](https://github.com/bbnng/bloodlines-script-extender/releases).
 >
-> **Install:** extract the zip into `Bin\loader\blse\mods` in the game's folder. With Bloodlines Mod Organizer, install
-> the zip there.
+> **Installation:** Extract the zip into `Bin\loader\blse\mods` in your Bloodlines game folder, or install the zip
+> directly through Bloodlines Mod Organizer.
 >
-> **Remove:** delete the mod's folder.
+> **Uninstall:** Delete the mod's folder from `Bin\loader\blse\mods`.
 >
-> Start a new game, or load a save from before you first visited the maps of this mod. If your save has new items from
-> this mod in it, keep the mod installed. Otherwise the save won't load.
+> Start a new game or load a save from before you first visited the edited maps. If a save contains custom items added
+> by this mod, keep the mod enabled or the save will fail to load.
 
-## Working with other mods
+## Mod compatibility
 
-Two mods can change the same map, the same conversation, and even the same item. The game puts them together. Only when
-both change **exactly the same thing**, for example the price of the katana, one of them has to win.
+Multiple mods can safely edit the same map, dialogue, or item because the editor saves granular patches. Conflicts only
+occur when two mods modify the **exact same field** (for example, both changing the Katana's price).
 
-The order in **Tools > Mods…** decides: the lower one wins.
+Load order in **Tools > Mods…** decides conflicts: mods lower in the list take priority.
 
-**Tools > Conflicts between mods** shows you what your mods take from each other.
+Use **Tools > Conflicts between mods** to inspect any overlaps between your enabled mods.
 
-Three things help you to get along with other mods:
+To keep your mod compatible with others:
 
-- Change only what you need.
-- Put your mod's name in front of the names you make up.
-- Don't change the game's big script files if you can avoid it. They are replaced as a whole. See
-  [Scripts](scripts.md#scripts).
+- Only modify what your mod actually needs.
+- Prefix custom entity names, quest titles, and global variables (`G.*`) with your mod's name or tag.
+- Avoid editing vanilla hub scripts under `python/` whenever possible, since those are replaced as whole files. See
+  [Data files and scripts](scripts.md#python-scripts).
 
-## Updating your mod
+## Releasing updates
 
-- Raise the version in `mod.ini`.
-- Don't rename items or quests that people may already have in their saves.
-- Don't take an item out of the mod. A save that has it would no longer load.
+- Bump the `version` field in `mod.ini`.
+- Do not rename items or quests that players may already have in existing saves.
+- Do not remove custom items from a released mod, as saves referencing them will no longer load.

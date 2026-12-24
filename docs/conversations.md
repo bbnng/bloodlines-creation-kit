@@ -1,92 +1,95 @@
 # Conversations
 
-[← The guide](README.md)
+[← User Guide](README.md)
 
-## Open or start one
+## Opening or creating a dialogue
 
-- **Change one of the game's**: select the character in a map and click the arrow in the **Conversation** row. Or open
-  the **Files** tab, choose **Dialogue**, and search for the name, for example `mercurio`.
-- **Start a new one**: select a character, click the folder in the **Conversation** row, then **New conversation…**.
+- **Edit an existing dialogue:** Select an NPC in a map and click the arrow in the **Conversation** row, or open the
+  **Files** tab, filter by **Dialogue**, and search by character name (e.g. `mercurio`).
+- **Create a new dialogue:** Select an NPC, click the folder icon in the **Conversation** row, and choose **New
+  conversation…**.
 
 ![A conversation](images/conversation.png)
 
-White lines are what the character says. The grey lines under them are what the player can answer. Click a line, and
-change it on the right.
+White rows are NPC lines; indented grey rows beneath them are player replies. Select any row to edit its text,
+conditions, and actions in the right-hand panel.
 
-## Writing
+## Editing lines and replies
 
-| To… | Do this |
+| Task | How |
 |---|---|
-| add an answer for the player | Click the character's line, then the **+** next to **The player's replies** |
-| let the character say something back | Click the reply, then **Add a line for it** |
-| lead a reply to a line that exists already | Type that line's number into **Next line** |
-| end the conversation after a reply | Leave **Next line** at 0 |
+| Add a player reply | Select an NPC line and click **+** next to **The player's replies** |
+| Add the NPC's response | Select a player reply and click **Add a line for it** |
+| Link a reply to an existing line | Enter that line's number in **Next line** |
+| End the conversation after a reply | Leave **Next line** set to `0` |
 
-The game shows **four replies at most** at a time. You can write more, as long as conditions make sure that no more than
-four fit at once.
+Bloodlines displays **at most four player replies** at once. You can attach more than four replies to a line as long as
+their conditions guarantee that no more than four are valid at the same time.
 
-**Text for a female player** is used if the player is a woman. It follows the first text by itself until you change it.
-**Text for a Malkavian** is for replies only. Leave it empty if Malkavians should see the normal text.
+**Text for a female player** mirrors the default text until you override it. **Text for a Malkavian** applies to player
+replies only; leave it blank to use the standard line.
 
-Text in [square brackets] is a note to yourself. The game doesn't show it.
+Anything wrapped in `[square brackets]` is treated as an author comment and is hidden in-game.
 
-## List and tree
+## List view and tree view
 
-Click **Tree** at the top to see how everything hangs together:
+Click **Tree** in the toolbar to inspect the branching structure visually:
 
 ![The same conversation as a tree](images/conversation-tree.png)
 
-Drag the dot at the end of a reply to another line to lead it there. Drag it into the empty space, and you get a new line.
+Drag the connector dot at the end of a reply onto another line to link them, or drag it into empty space to create a
+new NPC line.
 
-## Only if: show a reply only sometimes
+## Conditions (Only if)
 
-Choose **Add…** under **Only if**. You can ask for:
+Click **Add…** under **Only if** to restrict when a reply appears. Built-in options cover:
 
-- a **skill**, for example Persuasion 4 or more
-- the player's **clan**, or whether they are a man or a woman
-- an **item** or enough **money**
-- the stage of a **quest**
-- something the game should **remember** (see below)
-- whether they have **talked before**
+- **Skills and stats** (e.g. Persuasion 4 or higher)
+- **Clan** or **gender**
+- **Inventory items** or **money**
+- **Quest stages**
+- **Custom flags** (see [Tracking state](#tracking-state) below)
+- **Talked before** checks
 
-## What happens
+## Actions (What happens)
 
-Choose **Add…** under **What happens** to make a reply do something: give or take an item or money, move a quest on, open
-the character's shop, start a fight, change the character's mood, give or take Humanity, and more. A reply can do several
-things.
+Click **Add…** under **What happens** to trigger effects when a reply is chosen: giving or removing items and money,
+advancing quests, opening a merchant window, starting combat, changing the NPC's disposition/mood, adjusting Humanity,
+and more. A single reply can run multiple actions.
 
-A few tips:
+A couple of engine quirks to keep in mind:
 
-- **Open their shop**: if the reply has a next line, the player comes back to the conversation after shopping. Without
-  one, the conversation ends with the shop.
-- **Change their mood**: the character stays in this mood after the conversation. If you made them angry only for a
-  moment, set them back to neutral in the last reply.
+- **Opening a shop:** If the reply links to a next line, the conversation resumes there after the player closes the
+  barter screen. If **Next line** is `0`, closing the shop ends the conversation.
+- **Mood changes:** An NPC keeps their last mood and posture after the conversation ends. If they only get angry
+  temporarily, reset their mood to Neutral on the closing reply.
 
-## Remembering things
+## Tracking state
 
-The game can remember what the player did, even hours later. Under **What happens**, choose **Remember** and give it a
-name, for example `Walter_Lied`, and the value 1. Anywhere else, use **Only if > Remembered** with the same name.
+You can store persistent flags that carry across the entire playthrough. Under **What happens**, choose **Remember**,
+pick a unique variable name (e.g. `Walter_Lied`), and set it to `1`. Anywhere else, check it with **Only if >
+Remembered** using the same name.
 
-Put something from your mod's name in front, so that two mods don't use the same name by accident.
+Prefix your variable names with your mod's name or initials so they don't collide with other mods.
 
-**Count up** and **Count down** work the same way, for things you want to count.
+**Count up** and **Count down** work the same way for numeric counters.
 
-## How a conversation starts
+## Starting rules
 
-Normally it starts with the first line. If the character should say something else the second time, or after a quest:
+By default, a dialogue opens on its first line. To start on a different line on repeat visits or after a quest update:
 
-1. Click the line it should start with.
-2. Click the **+** next to **Comes after**.
-3. Choose when under **Only if**, for example **They have talked before**.
+1. Select the target NPC line.
+2. Click **+** next to **Comes after**.
+3. Add a condition under **Only if** (for example, **They have talked before**).
 
-The game checks these rules from top to bottom and takes the first one that is true.
+When the player initiates dialogue, the game evaluates these rules from top to bottom and starts at the first match.
 
-## Someone who already talks
+## Editing vanilla dialogues
 
-You can add your own replies to anyone in the game. Your mod saves only the lines you changed. Other mods can change the
-same conversation, as long as they don't change the same lines.
+You can add new replies or branches to any vanilla NPC. Your mod only saves the lines you actually modified, so multiple
+mods can touch the same dialogue file as long as they don't overwrite the same line numbers.
 
 ## Moods and voices
 
-**Mood** changes the face and the gestures of the character from this line on. To give a line a voice, see
-[Voices](voices.md).
+**Mood** sets the NPC's facial expression and animation posture from that line onward. To attach audio and lip sync to
+dialogue lines, see [Voices](voices.md).

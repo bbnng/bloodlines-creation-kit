@@ -1,64 +1,65 @@
 # Characters
 
-[← The guide](README.md)
+[← User Guide](README.md)
 
-## Add somebody
+## Placing an NPC
 
-1. Look at the place in the map where the person should stand.
-2. Press <kbd>Shift</kbd>+<kbd>C</kbd>, choose what they look like, and click **Use this one**.
-3. Move them with **G** and turn them with **R**.
+1. Aim the 3D viewport at the spot where the character should stand.
+2. Press <kbd>Shift</kbd>+<kbd>C</kbd>, pick a character model, and click **Use this one**.
+3. Position them with **G** and rotate them with **R**.
 
-To get somebody like a person who is already there, copy that person with <kbd>Shift</kbd>+<kbd>D</kbd>.
+If you want a character similar to an existing NPC, you can also select that NPC and press <kbd>Shift</kbd>+<kbd>D</kbd>
+to duplicate them.
 
-## Who they are
+## Character settings
 
-Everything is on the right when a character is selected:
+Selecting an NPC opens their main settings in the right-hand panel:
 
 ![A character and their settings](images/editor.jpg)
 
-| Setting | What it means |
+| Setting | Description |
 |---|---|
-| **Name** | What conversations and connections call them. Players don't see it. |
-| **Look** | Their model. **Own model…** puts in one of yours. |
-| **Kind** | Someone who fights, police, a vampire, a passer-by… It decides how they behave. |
-| **To the player** | Friend, neutral or enemy. Enemies attack as soon as they see the player. |
-| **Sees a crime** | What they do when the player breaks the law: nothing, run away, or attack |
-| **Sees a Discipline** | The same when the player uses vampire powers in front of them |
-| **Stats** | How strong and healthy they are (see below) |
-| **Weapon** | What they fight with |
-| **Conversation** | What they say. See [Conversations](conversations.md). |
-| **Shop** | Makes them a merchant. See [Items and merchants](items.md#make-someone-a-merchant). |
-| **Cannot be killed** | Good for anybody a quest needs |
-| **Hidden at first** | They aren't there until a connection or a script brings them in |
+| **Name** | Internal `targetname` referenced by dialogues and connections (not shown to players). |
+| **Look** | Character model. Use **Own model…** to import a custom character mesh. |
+| **Kind** | Behavior archetype (fighter, police, vampire, pedestrian, etc.). |
+| **To the player** | Friendly, neutral, or hostile. Hostile NPCs attack on sight. |
+| **Sees a crime** | Reaction when the player commits a crime nearby: ignore, flee, or attack. |
+| **Sees a Discipline** | Reaction when the player uses Disciplines in front of them. |
+| **Stats** | Health, attributes, and combat skills (see below). |
+| **Weapon** | Equipped weapon. |
+| **Conversation** | Assigned dialogue file. See [Conversations](conversations.md). |
+| **Shop** | Turns the NPC into a merchant. See [Items and merchants](items.md#turning-an-npc-into-a-merchant). |
+| **Cannot be killed** | Marks the NPC essential, useful for quest-givers. |
+| **Hidden at first** | Keeps the NPC disabled until a connection or script spawns them. |
 
-Click **All properties** for everything else the game knows about them.
+Click **All properties** to view and edit the full list of raw engine keyvalues.
 
-> Give a new person a place of their own. If you put them where guests of a bar usually walk or sit, they will be in
-> each other's way.
+> Give new NPCs their own standing space. Placing one on top of a bar patron's patrol path or seat marker will cause
+> NPCs to clip into or block each other.
 
-## Health, strength and skills
+## Character stats
 
-Many characters share the same stats. For example, all bums on the street use the stats "Bum". Open **Tools > Stats of
-characters** (<kbd>Ctrl</kbd>+<kbd>T</kbd>) to see them all.
+Many NPCs share a common stat template (for example, all street bums share the `Bum` template). Open **Tools > Stats of
+characters** (<kbd>Ctrl</kbd>+<kbd>T</kbd>) to browse and edit them.
 
 ![Stats](images/stats.png)
 
-Grey numbers are the usual ones. On the right you see who has these stats, so you know who else gets stronger when you
-change a number.
+Greyed-out values are defaults. The right-hand panel shows every NPC using the selected template so you can see who else
+will be affected before modifying a stat.
 
-**To change only one person**, select them in the map and click **Own stats…** on the right. They get a copy that belongs
-to nobody else, and you can change it as you like.
+To tweak a **single NPC** without affecting anyone else, select them in the map and click **Own stats…** in the
+inspector to create a dedicated copy of their template.
 
-## What the player wears
+## Player outfits
 
-In **Tools > Player's outfits** (<kbd>Ctrl</kbd>+<kbd>U</kbd>) you choose what the player looks like. There is one outfit
-for each clan, for men and women, and for each kind of armor.
+Open **Tools > Player's outfits** (<kbd>Ctrl</kbd>+<kbd>U</kbd>) to customize player character models for each clan,
+gender, and armor tier.
 
 ![Outfits](images/outfits.png)
 
-- **Choose…** takes any other body from the game.
-- **Own model…** brings in yours. See [Your own models](models.md#a-character).
-- **Wear it with every armor** uses this body no matter what the player puts on.
-- **First-person hands** are the hands you see while playing. Each clan has one pair.
+- **Choose…** assigns any existing character model from the game.
+- **Own model…** imports a custom character mesh. See [Your own models](models.md#characters).
+- **Wear it with every armor** overrides all armor tiers with this single model.
+- **First-person hands** sets the viewmodel hands for each clan.
 
-In a saved game, the new outfit appears as soon as the player takes armor off or puts it on.
+In an existing save, outfit changes take effect as soon as the player equips or unequips armor.

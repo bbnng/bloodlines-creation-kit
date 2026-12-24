@@ -1,60 +1,62 @@
 # Items and merchants
 
-[← The guide](README.md)
+[← User Guide](README.md)
 
-Open **Tools > Items** (<kbd>Ctrl</kbd>+<kbd>E</kbd>). Everything that fits into a pocket is here: weapons, armor, books,
-keys, and the rest.
+Open **Tools > Items** (<kbd>Ctrl</kbd>+<kbd>E</kbd>) to browse and edit every inventory item in the game: weapons,
+armor, books, keys, and miscellaneous items.
 
 ![The Katana](images/item-katana.png)
 
-## Change an item
+## Editing an item
 
-Click it, and change the name, the description, the price, the damage or anything else. It changes for the whole game.
+Select any item to modify its display name, description, price, damage, or stats. Changes apply globally wherever that
+item is used.
 
-For weapons, the line under the attack tells you how much damage it does with a certain skill, so you can compare.
+For weapons, the calculated damage readout below the attack stats shows effective damage at a given skill level so you
+can balance weapons easily. The right-hand panel also lists every merchant that stocks the item and every map where it
+is placed.
 
-On the right you see who sells the item and where in the game it is.
+## Creating a new item
 
-## Make a new one
+1. Find an existing item of the **same type and grip** (clone a sword for a new sword, a pistol for a new pistol, etc.).
+2. Click **New item like this…**, enter a name, and click **Create item**.
+3. Adjust its properties as needed.
 
-1. Find an item that is **used in the same way**. For a new sword, take a sword. For a new pistol, take a pistol.
-2. Click **New item like this…**, give it a name, and click **Create item**.
-3. Change it as you like.
+The new item inherits the animations and behavior of the base item. To swap out its 3D model, see
+[Your own models](models.md#weapons-and-items).
 
-The new item is held and used like the old one. To give it its own look, see [Your own models](models.md).
+> Save files that contain a custom item depend on your mod from that point on; loading that save without the mod
+> installed will crash the game. Make sure to note this in your mod description.
 
-> A saved game that has your new item in it needs your mod from then on. Without the mod, the game crashes when it loads
-> that save. Tell the people who use your mod.
+## Item effects
 
-## Effects
+Items can grant bonuses either **while equipped/held** or passively **while carried in the inventory**. Click **Add an
+effect…** to pick a modifier (Strength, Hacking, XP gain, etc.). For armor, the key effect is **Protection**, ranging
+from `0` to `5`.
 
-An item can do something for the player **while it is worn or in hand**, or already **while it is carried**. Choose **Add
-an effect…** and pick one: more strength, better hacking, more experience, and so on. For armor, the most important one is
-**Protection**, from 0 to 5.
+## Getting the item to the player
 
-## How the player gets it
+- **Put into the map:** Places the item at the center of the active 3D viewport.
+- **Sell it…:** Adds the item to a merchant's inventory.
+- **Dialogue:** Grant it through a reply using What happens > **Give an item**.
 
-- **Put into the map**: it lies where the middle of the 3D view points.
-- **Sell it…**: a merchant has it.
-- **In a conversation**: What happens > **Give an item**.
-
-To try an item quickly, type `give` and its name for scripts in the game's console. The editor shows the whole command at
-the bottom right.
+To test an item quickly in-game, open the console and run `give <item_class>`. The exact console command is shown in the
+bottom-right corner of the item editor.
 
 ## Merchants
 
-Open **Tools > Merchants** (<kbd>Ctrl</kbd>+<kbd>G</kbd>) to see what each one sells.
+Open **Tools > Merchants** (<kbd>Ctrl</kbd>+<kbd>G</kbd>) to inspect and edit vendor inventories.
 
 ![What Trip sells](images/merchant.png)
 
-- **Add goods…** puts something new in the shop. The trash can takes something out.
-- The list next to each thing says **from when on** the merchant has it. The game goes by the story, for example "After
-  the Elizabeth Dane".
-- You set the price on the item itself, not here. A new character pays 1.8 times that price. With better Haggle, it gets
-  cheaper.
+- Click **Add goods…** to stock an item, or click the trash icon to remove one.
+- The dropdown beside each item sets when it unlocks based on story progression (for example, "After the Elizabeth
+  Dane").
+- Prices are controlled on the item itself rather than in the merchant list. A new character pays 1.8x the base price,
+  scaling down as their Haggle skill increases.
 
-### Make someone a merchant
+### Turning an NPC into a merchant
 
-1. Select the character in the map and give them a **name**.
-2. Click **Make a merchant** on the right, and add the goods.
-3. Go to their conversation, and give a reply What happens > **Open their shop**.
+1. Select the NPC in a map and make sure they have a **Name**.
+2. Click **Make a merchant** in the right-hand panel and add items to their stock.
+3. In their dialogue, add a reply with What happens > **Open their shop**.

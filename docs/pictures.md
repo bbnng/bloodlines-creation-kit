@@ -1,40 +1,42 @@
 # Your own pictures
 
-[← The guide](README.md)
+[← User Guide](README.md)
 
-You can use PNG, JPG, TGA and BMP files.
+The editor accepts PNG, JPG, TGA, and BMP image files.
 
-## A poster, a sign or graffiti
+## Posters, signs, and graffiti
 
-1. Open a map and look straight at the wall.
-2. Choose **File > Poster from a picture…**, or drag the picture into the window.
-3. Type how wide it should be, in centimeters.
+1. Open a map and point the viewport directly at the target wall.
+2. Choose **File > Poster from a picture…**, or drag an image file straight into the viewport.
+3. Set the desired width in centimeters.
 4. Click **Import**.
 
 ![A new poster](images/poster.png)
 
-It hangs where the middle of the 3D view points. You can move it like any other object. If parts of a PNG are
-see-through, you see the wall there. That is what you need for graffiti.
+The decal spawns where the center of the viewport is aimed and can be repositioned like any other entity. Transparent
+areas in a PNG let the underlying wall show through, which makes PNG ideal for graffiti and decals.
 
-## Change a texture
+## Replacing game textures
 
-Textures are the pictures on walls, floors, furniture and people.
+Textures cover walls, floors, props, and character models.
 
-1. Find it: open the **Files** tab on the left and search for its name.
-2. Click it and choose **Save as PNG…** on the right.
-3. Change the PNG in any paint program.
-4. Choose **Own picture…** and pick your file.
+1. Open the **Files** tab on the left and search for the texture by name.
+2. Select it and click **Save as PNG…** on the right.
+3. Edit the exported PNG in any image editor.
+4. Click **Own picture…** and select your edited file.
 
-It changes **everywhere** in the game where this texture is used. Your picture may be larger than the old one. It covers
-the same area, and just looks sharper.
+Replacing a texture updates it **everywhere** in the game that material is used. Higher-resolution images are scaled to
+the same in-game surface area, so they simply render sharper.
 
-**Back to the game's** takes yours away again.
+Click **Back to the game's** to remove your override and restore the vanilla texture.
 
-## The small picture of an item
+## Item icons
 
-Every item has a small picture for lists and shops. Open the item, find **Picture in lists** under **Looks**, and choose
-yours. If you give the item a [model of its own](models.md#a-weapon-or-another-item), this picture is made for you.
+Every inventory item has a small icon shown in menus and merchant lists. Open the item in **Tools > Items**, locate
+**Picture in lists** under **Looks**, and choose your image. If you give the item a
+[custom 3D model](models.md#weapons-and-items), the editor renders a matching icon automatically.
 
-## Change it again
+## Live reimport
 
-Just save your file in the paint program. The editor notices and brings in the new version.
+Overwrite the image file on disk from your image editor, and Bloodlines Creation Kit detects the change and reloads it
+automatically.

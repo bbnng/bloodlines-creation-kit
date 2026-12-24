@@ -1,67 +1,75 @@
 # Your own models
 
-[← The guide](README.md)
+[← User Guide](README.md)
 
-You can bring in models from Blender, or from any other program that saves **FBX**, **OBJ** or **glTF** (`.glb`). The
-textures come with them. They can be inside the file or lie next to it, as PNG, JPG, TGA or BMP.
+You can import 3D models from Blender or any tool that exports **FBX**, **OBJ**, or **glTF** (`.glb`). Embedded
+textures and companion image files (PNG, JPG, TGA, or BMP) are imported alongside the mesh automatically.
 
-You don't have to convert anything yourself, but you need the Bloodlines SDK. See
+No manual Source-format conversion is required, though you do need the **Bloodlines SDK** installed. See
 [Getting started](getting-started.md#what-you-need).
 
-## A thing for a map
+## Map props
 
-1. Open the map and look at the place where it should go.
-2. Choose **File > Import model…** (<kbd>Ctrl</kbd>+<kbd>M</kbd>), or drag the file into the window.
-3. Check the size. The editor tells you how big it is next to a person.
+1. Open a map and point the viewport where the prop should go.
+2. Choose **File > Import model…** (<kbd>Ctrl</kbd>+<kbd>M</kbd>), or drag the model file straight into the window.
+3. Check the scale readout comparing your model against a standard human height.
 4. Click **Import**.
 
 ![Importing a model](images/import-model.png)
 
-- **Solid**: what people bump into. **Simple** is one shape around everything and is right for most things. **Each
-  piece** is better for something you can walk under, like a table. For that, it must be made of separate pieces.
-- **Made of**: how it sounds when something hits it.
+- **Solid:** Collision mesh mode. **Simple** wraps the prop in a single convex hull (best for most props). **Each
+  piece** builds separate hulls per sub-mesh, which is useful for objects the player can walk under or through (like a
+  table or archway), provided the model is split into separate meshes.
+- **Made of:** Surface material used for impact and footstep sounds.
 
-## A weapon or another item
+## Weapons and items
 
-1. First make the item: [Items](items.md#make-a-new-one). Start from one that is held the same way.
-2. Under **Looks**, click **Save for Blender…**. This gives you the old weapon as a file.
-3. Open that file in Blender (**File > Import > glTF 2.0**). Put your own model in the **same place**, in the same
-   direction and size. Then delete the old one. This way the hand will hold it in the right spot.
-4. Export yours as glTF or FBX.
-5. Back in the editor, click **Own model…** and choose your file.
+1. Create the item first by cloning a weapon or item with the same grip: [Items](items.md#creating-a-new-item).
+2. Under **Looks**, click **Save for Blender…** to export the vanilla item as a reference `.glb`.
+3. Import that file in Blender (**File > Import > glTF 2.0**), align your custom model to the exact same position,
+   orientation, and scale, then delete the reference mesh. Matching the reference ensures the character's hand grips it
+   correctly.
+4. Export your model as glTF or FBX.
+5. Back in the editor, click **Own model…** and select your exported file.
 
 ![A new look for a weapon](images/new-weapon.png)
 
-If it doesn't fit perfectly, use **Tip over**, **Spin** and the three numbers. **Show the old one** lets you compare.
+If the alignment needs fine-tuning, adjust **Tip over**, **Spin**, and the position offsets. Toggle **Show the old one**
+to compare directly against the original mesh.
 
-The item then has the new look everywhere: in the hand, on the floor, in the inventory, and as the small picture.
+The new model is automatically applied everywhere: in-hand, world/ground model, inventory view, and the generated
+inventory icon.
 
-## A character
+## Characters
 
-The easiest way is to change somebody who is already in the game:
+The most reliable workflow is to modify an existing game character:
 
-1. Select a person in a map and click **Save for Blender…** on the right.
-2. Change them in Blender: clothes, hair, face, body. Keep the skeleton.
-3. Export everything, **with the skeleton**.
-4. Click **Own model…** and choose your file.
-5. Choose whether only this person gets it (**As a new look**), or everyone who looked like the old one (**In place of the
-   old one**).
+1. Select an NPC in a map and click **Save for Blender…** in the right-hand panel.
+2. Edit the mesh in Blender (clothing, hair, face, proportions) while keeping the original skeleton intact.
+3. Export the full scene **including the armature/skeleton**.
+4. Back in the editor, click **Own model…** and select your file.
+5. Choose whether to apply it only to this NPC (**As a new look**) or replace that character model globally (**In place
+   of the old one**).
 
-The new body moves like the old one, and the face still talks.
+The imported character inherits the original animations and keeps working facial animation and lip sync.
 
-You can also use a character with another skeleton, for example from **Mixamo**, **Unreal**, **Rigify** or **VRoid**. The
-editor fits the joints onto the ones the game knows. Take a good look at the shoulders and hands afterwards.
+You can also import characters rigged to other skeletons, including **Mixamo**, **Unreal**, **Rigify**, and **VRoid**.
+The editor retargets the joints onto Bloodlines' skeleton automatically; inspect the shoulders and hands afterward to
+make sure the proportions map cleanly.
 
-For the player, do the same in **Tools > Player's outfits**.
+To replace a player model, follow the same steps inside **Tools > Player's outfits**.
 
-## Change it again
+## Live reimport
 
-Keep your file where it is. When you export it again from Blender, the editor notices and brings in the new version by
-itself. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> does it by hand.
+Keep your exported file in the same path. Whenever you re-export from Blender, the editor detects the update and
+reimports the model automatically. You can also trigger a manual reload with
+<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd>.
 
-## How detailed can it be?
+## Polygon budgets and licensing
 
-The game is from 2004. Its characters have about 4,000 triangles, and most things have far fewer. Stay close to that and
-everything runs well. Up to 100,000 triangles and 32 materials work, but use such models rarely.
+Bloodlines runs on a 2004 engine: vanilla characters sit around 4,000 triangles, and most props use far fewer. Keeping
+your assets close to that range ensures smooth performance. The importer supports up to 100,000 triangles and 32
+materials, but reserve high-poly meshes for occasional hero assets.
 
-**Only use models that you are allowed to use.** If you downloaded one, read its license before you share your mod.
+**Only bundle models you have the rights to redistribute.** Check the license of any third-party asset before publishing
+your mod.

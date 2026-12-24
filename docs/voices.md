@@ -1,39 +1,39 @@
 # Voices
 
-[← The guide](README.md)
+[← User Guide](README.md)
 
-New lines have no voice. The text appears and the character says nothing. You can change that with a recording of your
-own.
+New dialogue lines start silent: the subtitles appear, but the NPC doesn't speak. You can attach custom voice recordings
+to any line.
 
-## Give a line a voice
+## Attaching a voice line
 
-1. Record the line. Any program is fine, even the voice recorder on your phone. The file can be WAV, MP3, OGG, FLAC or
-   M4A.
-2. In the conversation, click the character's line.
-3. Click **Add voice…** on the right and choose your recording.
+1. Record your audio using any microphone or recorder. Supported formats are WAV, MP3, OGG, FLAC, and M4A.
+2. Open the conversation and select the NPC line.
+3. Click **Add voice…** in the right-hand panel and pick your audio file.
 
-That's all. The editor makes the **lip sync** by itself, so the mouth moves with the words.
+The editor generates **lip sync** automatically so the character's mouth matches the spoken audio.
 
-If a line has a different text for a female player, it needs a second recording. Without it, female players don't hear
-this line.
+If a line has alternate text for a female player character, attach a second recording for that variant; otherwise female
+players will hear silence on that line.
 
-## Check it and make it better
+## Reviewing and adjusting lip sync
 
-Open **Tools > Voices and lip sync** (<kbd>Ctrl</kbd>+<kbd>L</kbd>) to hear all recordings and to see how the mouth moves.
+Open **Tools > Voices and lip sync** (<kbd>Ctrl</kbd>+<kbd>L</kbd>) to browse all voice lines, play them back, and
+inspect the generated mouth animation.
 
 ![A line of Mercurio's](images/voices.png)
 
-- Click **▷** to hear it, or click a word to start from there. The red bars show how far the mouth opens.
-- If the mouth doesn't fit, look at **What is said**. The text should be exactly what you hear. Then click **Make lip sync
-  again**.
-- For a language other than English, leave the text empty. The editor then listens to the sounds only.
-- **Without lip sync** shows recordings that have none.
+- Click **▷** to play the full clip, or click any word to play from that point. The red bars indicate mouth openness.
+- If the lip sync looks off, check the **What is said** transcript to make sure it matches the spoken words, then click
+  **Make lip sync again**.
+- For non-English recordings, leave **What is said** blank so the alignment runs purely on audio acoustics.
+- Filter by **Without lip sync** to find recordings that still need lip-sync data.
 
-You can also replace the game's own recordings with **Replace recording…**.
+You can also override vanilla voice files using **Replace recording…**.
 
-## Tips for recording
+## Recording tips
 
-- Record in a quiet room, and stay close to the microphone.
-- Say the line as you would really say it. One take for each line is easier than cutting a long one.
-- Your recording never leaves your computer. All of this happens in the editor.
-- If you use someone else's voice, ask them first. That is also true for voices made by an AI.
+- Record in a quiet room and stay reasonably close to the microphone.
+- Deliver each line naturally as a separate take; recording one file per line is much easier than slicing a long track.
+- All audio processing runs locally on your PC. Recordings are never uploaded anywhere.
+- Always get permission before using someone else's voice, including AI-generated voices.
