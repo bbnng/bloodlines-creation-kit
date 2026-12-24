@@ -92,7 +92,7 @@ def licenses():
 
 version = re.search(r'^version\s*=\s*"(.+?)"', read('Cargo.toml'), re.M).group(1)
 tag = sys.argv[1] if len(sys.argv) > 1 else ''
-if tag and tag.removeprefix('b') not in (version, version.removesuffix('.0')):
+if tag and re.sub('^[ab]', '', tag) not in (version, version.removesuffix('.0')):
     raise SystemExit(f'tag {tag} does not match version {version} in Cargo.toml')
 if not os.path.exists(EXE):
     raise SystemExit(f'{EXE} is missing: run cargo build --release -p bck-app first')

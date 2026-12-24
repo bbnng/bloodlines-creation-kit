@@ -1,7 +1,7 @@
 name: Build and Package
 
 # Every push and pull request builds the editor, runs the tests and packages it. Pushing a version tag
-# (the version in Cargo.toml, for example 0.1.0) also publishes a GitHub release with the archive built
+# (the version in Cargo.toml, for example 0.1.0, or a0.1 for an alpha) also publishes a GitHub release with the archive built
 # here, so every released file comes from this workflow.
 # Release notes: .github/release-notes/<tag>.md
 
@@ -10,6 +10,7 @@ on:
     branches: [main]
     tags:
       - "[0-9]+.[0-9]+*"
+      - "a[0-9]+.[0-9]+*"
       - "b[0-9]+.[0-9]+*"
   pull_request:
     branches: [main]
