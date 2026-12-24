@@ -1,0 +1,10 @@
+[package]
+name = "bck-viewport"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+bck-project.workspace = true
+rune.workspace = true
+bytemuck.workspace = true
+glam.workspace = true

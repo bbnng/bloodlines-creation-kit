@@ -1,0 +1,8 @@
+[package]
+name = "bck-mcp"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+getrandom = "0.4"
+serde_json = "1"

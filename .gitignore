@@ -1,0 +1,32 @@
+# Build output
+/target/
+/dist/
+**/*.rs.bk
+*.pdb
+*.log
+
+# Pictures and files taken from the game
+*.png
+*.vpk
+*.bsp
+*.mdl
+*.dmp
+
+# Secrets and credentials
+.env
+.env.*
+*.pem
+*.p12
+*.key
+credentials.json
+service-account.json
+
+# Release packages and editor/OS files
+*.zip
+*.lnk
+.vs/
+.vscode/
+.idea/
+__pycache__/
+Thumbs.db
+.DS_Store

@@ -1,0 +1,33 @@
+Bloodlines Creation Kit
+Copyright (c) 2026 bigbannng
+https://github.com/bbnng/bloodlines-creation-kit
+
+This program is free software: you can redistribute it and/or modify it under the terms of the
+GNU General Public License version 3 only (GPL-3.0-only), as published by the Free Software
+Foundation, with the additional terms below. The full license text is in LICENSE.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without
+even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+General Public License for more details.
+
+
+Additional terms (GNU GPL version 3, section 7)
+-----------------------------------------------
+
+Attribution (section 7(b)). Anyone conveying this program, or a work based on it, must keep the
+three lines at the top of this file (name, copyright and project address) in the work's legal
+notices, such as a NOTICE or README file.
+
+Mods made with the program are not works based on it. They belong to those who make them, and
+none of these terms apply to them.
+
+
+Third-party material (not covered by the license above)
+-------------------------------------------------------
+
+THIRD-PARTY.md names the dictionary and the recordings the lip sync was taught with. The licenses
+of all libraries in the program are in the file "Licenses of libraries.txt" of every release.
+
+
+Vampire: The Masquerade - Bloodlines and the Unofficial Patch belong to their respective owners.
+This project is not affiliated with or endorsed by them. No files of the game are contained.

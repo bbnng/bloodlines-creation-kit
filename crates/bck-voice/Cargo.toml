@@ -1,0 +1,9 @@
+[package]
+name = "bck-voice"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+bck-formats = { workspace = true }
+flate2 = { workspace = true }
+symphonia = { version = "0.6", default-features = false, features = ["mp3", "wav", "pcm", "adpcm", "flac", "ogg", "vorbis", "isomp4", "aac"] }

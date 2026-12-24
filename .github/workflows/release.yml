@@ -1,0 +1,91 @@
+name: Build and Package
+
+# Every push and pull request builds the editor, runs the tests and packages it. Pushing a version tag
+# (the version in Cargo.toml, for example 0.1.0) also publishes a GitHub release with the archive built
+# here, so every released file comes from this workflow.
+# Release notes: .github/release-notes/<tag>.md
+
+on:
+  push:
+    branches: [main]
+    tags:
+      - "[0-9]+.[0-9]+*"
+      - "b[0-9]+.[0-9]+*"
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: never
+  # Microsoft's C++ runtime goes into the program, so that nobody has to install it.
+  RUSTFLAGS: -C target-feature=+crt-static
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Rust
+        run: |
+          rustup toolchain install 1.99.0 --profile minimal
+          rustup default 1.99.0
+
+      - name: Cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: windows-1.99.0-${{ hashFiles('Cargo.lock') }}
+
+      - name: Test
+        run: cargo test --workspace --release --locked
+
+      - name: Build
+        run: cargo build --release --locked -p bck-app
+
+      - name: Package
+        shell: pwsh
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          if ($env:TAG) { python tools/package_release.py $env:TAG } else { python tools/package_release.py }
+
+      - name: Upload archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: bloodlines-creation-kit
+          path: dist/*.zip
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download archive
+        uses: actions/download-artifact@v4
+        with:
+          name: bloodlines-creation-kit
+          path: dist
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          notes=".github/release-notes/${TAG}.md"
+          if [ -f "$notes" ]; then set -- --notes-file "$notes"; else set -- --generate-notes; fi
+          gh release create "$TAG" dist/*.zip --verify-tag --title "Bloodlines Creation Kit ${TAG}" "$@"

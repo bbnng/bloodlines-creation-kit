@@ -1,0 +1,9 @@
+[package]
+name = "bck-formats"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+thiserror = "2"
+flate2 = "1.1"
+glam = "0.30"

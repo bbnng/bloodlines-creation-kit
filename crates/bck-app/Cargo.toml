@@ -1,0 +1,13 @@
+[package]
+name = "bck-app"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+bck-project.workspace = true
+bck-viewport.workspace = true
+bck-ui.workspace = true
+rune.workspace = true
+
+[build-dependencies]
+winresource = "0.1"

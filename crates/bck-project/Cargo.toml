@@ -1,0 +1,15 @@
+[package]
+name = "bck-project"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+bck-vfs = { path = "../bck-vfs" }
+bck-formats = { path = "../bck-formats" }
+bck-voice = { path = "../bck-voice" }
+glam = "0.30"
+slotmap = "1"
+
+[dev-dependencies]
+bck-import = { path = "../bck-import" }
+image = { version = "0.25", default-features = false, features = ["png"] }
