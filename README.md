@@ -8,6 +8,8 @@ A modding editor for *Vampire: The Masquerade - Bloodlines*, built in the spirit
 edit maps in 3D, write dialogues and quests, create items and NPCs, import custom assets, and test your changes directly
 in the game without needing to write code.
 
+![Bloodlines Creation Kit](docs/images/start-page.png)
+
 **Your base game files are never modified.** Everything you create is saved into a separate
 [Bloodlines Script Extender](https://github.com/bbnng/bloodlines-script-extender) (BLSE) mod folder at
 `Bin\loader\blse\mods\<your mod>`. Disabling the mod restores the game to its original state. Most edits are stored as
