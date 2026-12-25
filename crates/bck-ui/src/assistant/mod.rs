@@ -70,7 +70,7 @@ impl EditorState {
         }
         match Host::open(file, move || waker()) {
             Ok(host) => self.assistant.host = Some(host),
-            Err(e) => self.tell(Tone::Bad, "AI assistants cannot reach the editor", e.to_string()),
+            Err(e) => self.tell(Tone::Bad, "Failed to start MCP bridge", e.to_string()),
         }
     }
 
@@ -234,9 +234,9 @@ pub fn view(s: &EditorState, k: &'static Kit, layer: &mut Vec<El>) {
     let on = s.settings.assistants;
     let guests = s.assistant.host.as_ref().map_or(0, Host::guests);
     let state = match (on, guests) {
-        (false, _) => "Switched off".to_owned(),
-        (true, 0) => "Nobody is connected".to_owned(),
-        (true, n) => format!("{} connected", plural(n, "assistant")),
+        (false, _) => "Disabled".to_owned(),
+        (true, 0) => "No clients connected".to_owned(),
+        (true, n) => format!("{} connected", plural(n, "client")),
     };
     let copy = |label: &str, what: fn() -> String| {
         dialogs::button(k, label, ButtonVariant::Neutral, false, move |s, tx| {
@@ -264,20 +264,20 @@ pub fn view(s: &EditorState, k: &'static Kit, layer: &mut Vec<El>) {
                     s.open_to_assistants();
                 })
                 .build(k)
-                .label("Let assistants work in this window")
+                .label("Allow AI assistants in this window")
                 .key("assistants-on"),
         )
-        .child(text("Let assistants work in this window").font(k.ty.small).color(k.c.text_base))
+        .child(text("Allow AI assistants in this window").font(k.ty.small).color(k.c.text_base))
         .child(el().grow(1.0))
         .child(muted(k, state));
     let body = col()
         .w_full()
         .gap(14.0)
-        .child(hint(k, "An AI like Claude can look at maps, place objects, write conversations and change items for you. You see everything it does here, and Undo takes it back."))
+        .child(hint(k, "Connect an MCP-compatible AI assistant to inspect maps, place entities, write dialogues, and edit items live in this window. All edits can be undone normally."))
         .child(switch)
         .child(line(k))
-        .child(way("Claude Code", "Run this once in a terminal.", copy("Copy command", claude_command)))
-        .child(way("Other programs", "For Claude Desktop, Cursor and others that support MCP: add this to their settings.", copy("Copy settings", general_config)));
+        .child(way("Claude Code", "Run once in a terminal to register the MCP server.", copy("Copy command", claude_command)))
+        .child(way("Other MCP clients", "For Claude Desktop, Cursor, and other MCP clients, add this to your MCP config.", copy("Copy JSON", general_config)));
     rune_kit::Dialog::new("assistants", "AI assistants")
         .open(true)
         .on_close(dialogs::close)

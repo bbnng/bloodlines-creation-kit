@@ -19,27 +19,27 @@ use crate::theme::{hint, icon_button, line};
 
 /// The classes most people in the game are made of. Creatures and bosses have their own.
 pub const SORTS: [(&str, &str); 7] = [
-    ("npc_VHumanCombatant", "Fights"),
-    ("npc_VHumanCombatPatrol", "Fights, on patrol"),
+    ("npc_VHumanCombatant", "Combatant"),
+    ("npc_VHumanCombatPatrol", "Patrolling guard"),
     ("npc_VCop", "Police"),
     ("npc_VVampire", "Vampire"),
-    ("npc_VPedestrian", "Passer-by"),
-    ("npc_VDialogPedestrian", "Passer-by who talks"),
-    ("npc_VHuman", "Plain person"),
+    ("npc_VPedestrian", "Pedestrian"),
+    ("npc_VDialogPedestrian", "Dialogue NPC"),
+    ("npc_VHuman", "Generic human"),
 ];
 
 /// How they feel about the player: how a map says it, how a person does.
-pub const FEELINGS: [(&str, &str, &str); 3] = [("D_LI", "Friend", "D_LI 5"), ("D_NU", "Neutral", "D_NU 0"), ("D_HT", "Enemy", "D_HT 5")];
+pub const FEELINGS: [(&str, &str, &str); 3] = [("D_LI", "Friendly", "D_LI 5"), ("D_NU", "Neutral", "D_NU 0"), ("D_HT", "Hostile", "D_HT 5")];
 
 /// What they do about something: from which level on they flee and attack. 6 is never.
-pub const ANSWERS: [(&str, &str, [&str; 2]); 3] = [("no", "Nothing", ["6", "6"]), ("flee", "Run away", ["1", "6"]), ("attack", "Attack", ["6", "1"])];
+pub const ANSWERS: [(&str, &str, [&str; 2]); 3] = [("no", "Ignore", ["6", "6"]), ("flee", "Flee", ["1", "6"]), ("attack", "Attack", ["6", "1"])];
 
 /// Properties that are switches, and whether the switch says the opposite.
 const SWITCHES: [(&str, &str, &str, bool); 4] = [
-    ("invincible", "Cannot be killed", "", false),
-    ("starthidden", "Hidden at first", "Not there until a script or another object unhides them", false),
-    ("cantdropweapons", "Leaves the weapon behind", "The player can take it when they are dead", true),
-    ("is_bossmonster", "Boss", "Their health is shown on the screen in a fight", false),
+    ("invincible", "Essential (cannot die)", "", false),
+    ("starthidden", "Start hidden", "Remains disabled until unhidden by a connection or script", false),
+    ("cantdropweapons", "Drops weapon on death", "Allows the player to loot their weapon", true),
+    ("is_bossmonster", "Boss", "Displays a boss health bar during combat", false),
 ];
 
 /// What nearly all characters in the game's maps say.
@@ -193,7 +193,7 @@ impl EditorState {
         if !self.open_shop(name)
             && let Err(problem) = self.new_shop(name)
         {
-            self.tell(Tone::Bad, "They cannot be a merchant with this name", problem);
+            self.tell(Tone::Bad, "Invalid merchant name", problem);
         }
     }
 
@@ -256,7 +256,7 @@ fn file_row(k: &'static Kit, s: &EditorState, label: &str, help: &str, key: &'st
     let can_open = !none && EditorState::can_open(&path) && (s.vfs.get(&path).is_some() || s.docs.iter().any(|d| d.path().eq_ignore_ascii_case(&path)));
     out = out.child(name);
     if can_open {
-        out = out.child(icon_button(k, &format!("character-open-{key}"), &glyphs::ARROW_RIGHT, "Open it", move |s, _| s.open(&path)));
+        out = out.child(icon_button(k, &format!("character-open-{key}"), &glyphs::ARROW_RIGHT, "Open file", move |s, _| s.open(&path)));
     }
     labeled(k, label, help, out.child(pick))
 }
@@ -282,7 +282,7 @@ fn weapon_row(s: &EditorState, k: &'static Kit, label: &str, help: &str, key: &'
     let mut input = row().grow(1.0).flex_basis(0.0).min_w(0.0).gap(4.0).center_y();
     input = input.child(dropdown(s, k, format!("character-{key}"), label, name, Some(current), || weapons(s), set, layer));
     if let Some(class) = entry.map(|i| i.value.clone()) {
-        input = input.child(icon_button(k, &format!("character-open-{key}"), &glyphs::ARROW_RIGHT, "Open this item", move |s, _| s.open_item(&class)));
+        input = input.child(icon_button(k, &format!("character-open-{key}"), &glyphs::ARROW_RIGHT, "Open item", move |s, _| s.open_item(&class)));
     }
     labeled(k, label, help, input)
 }
@@ -292,15 +292,15 @@ pub fn view(s: &EditorState, k: &'static Kit, id: SceneEntityId, e: &SceneEntity
     let ids = vec![id];
     let mut who = col().w_full().gap(4.0);
     let target = PropTarget { key: "targetname".into(), index: None, part: None };
-    who = who.child(labeled(k, "Name", "What scripts, objects and merchants' goods call them", cell(s, k, target, e.name.clone(), e.name.clone())));
-    who = who.child(file_row(k, s, "Look", "The model", "model", FileKind::Character, e, ids.clone()));
+    who = who.child(labeled(k, "Name", "Internal targetname used by scripts, connections, and vendors", cell(s, k, target, e.name.clone(), e.name.clone())));
+    who = who.child(file_row(k, s, "Model", "Character model", "model", FileKind::Character, e, ids.clone()));
     let model = get(e, "model").replace('\\', "/").to_ascii_lowercase();
     if bck_import::Body::is_one(&model) {
         let small = |label: &str, help: &str| Button::new(label).variant(ButtonVariant::Ghost).control_size(ControlSize::Small).help(help);
         let saved = model.clone();
-        let own = small("Own model…", "A model from Blender or another program that moves with the bones of this one")
+        let own = small("Import model…", "Import a custom model from Blender or another 3D tool using this character's rig")
             .on_press(move |s: &mut EditorState, tx: &mut Tx| crate::body_dialog::choose_body(s, tx, model.clone(), After::Character(Some(id))));
-        let save = small("Save for Blender…", "Saves this one with its skeleton, to change it")
+        let save = small("Export for Blender…", "Export this model and its skeleton as .glb for Blender")
             .on_press(move |s: &mut EditorState, tx: &mut Tx| crate::look_dialog::choose_place(s, tx, crate::look_dialog::Export::Model(saved.clone())));
         who = who.child(row().w_full().gap(4.0).justify_end().child(save.build(k).key("character-save-model")).child(own.build(k).key("character-own-model")));
     }
@@ -308,16 +308,16 @@ pub fn view(s: &EditorState, k: &'static Kit, id: SceneEntityId, e: &SceneEntity
     let known = SORTS.iter().find(|c| c.0.eq_ignore_ascii_case(&e.classname));
     let sorts = || SORTS.map(|(v, l)| (v.to_owned(), l.to_owned(), String::new())).to_vec();
     let set = |s: &mut EditorState, v: &str| s.set_of_selected(&[("classname", v)]);
-    let sort = dropdown(s, k, "character-class".into(), "What they do", known.map_or(e.classname.clone(), |c| c.1.to_owned()), Some(&e.classname), sorts, set, layer);
-    who = who.child(labeled(k, "Kind", "How they behave. Passers-by never fight", sort));
+    let sort = dropdown(s, k, "character-class".into(), "Archetype", known.map_or(e.classname.clone(), |c| c.1.to_owned()), Some(&e.classname), sorts, set, layer);
+    who = who.child(labeled(k, "Archetype", "AI behavior class (pedestrians never enter combat)", sort));
 
     let now = feeling(e);
     let feelings = || FEELINGS.map(|(_, l, v)| (v.to_owned(), l.to_owned(), String::new())).to_vec();
     let shown = now.map_or_else(|| get(e, "player_reaction").to_owned(), |i| FEELINGS[i].1.to_owned());
     let set = |s: &mut EditorState, v: &str| s.set_of_selected(&[("player_reaction", v)]);
-    let feels = dropdown(s, k, "character-feeling".into(), "To the player", shown, now.map(|i| FEELINGS[i].2), feelings, set, layer);
-    who = who.child(labeled(k, "To the player", "An enemy attacks on sight, a friend helps in a fight", feels));
-    for (about, label, help) in [("criminal", "Sees a crime", "When the player breaks the law in front of them"), ("supernatural", "Sees a Discipline", "When the player uses one in front of them")] {
+    let feels = dropdown(s, k, "character-feeling".into(), "Attitude", shown, now.map(|i| FEELINGS[i].2), feelings, set, layer);
+    who = who.child(labeled(k, "Attitude", "Hostile NPCs attack on sight; friendly NPCs assist in combat", feels));
+    for (about, label, help) in [("criminal", "On crime", "Reaction when the player commits a crime nearby"), ("supernatural", "On Discipline", "Reaction when the player uses Disciplines nearby")] {
         let now = ANSWERS[answer(e, about)];
         let set = move |s: &mut EditorState, v: &str| {
             let Some(a) = ANSWERS.iter().find(|a| a.0 == v) else { return };
@@ -342,37 +342,37 @@ pub fn view(s: &EditorState, k: &'static Kit, id: SceneEntityId, e: &SceneEntity
     let mut input = row().grow(1.0).flex_basis(0.0).min_w(0.0).gap(4.0).center_y().child(pick);
     if sheet.is_some() {
         let name = stats.clone();
-        input = input.child(icon_button(k, "character-open-stats", &glyphs::ARROW_RIGHT, "Open these stats", move |s, _| s.open_sheet(&name)));
+        input = input.child(icon_button(k, "character-open-stats", &glyphs::ARROW_RIGHT, "Open stat template", move |s, _| s.open_sheet(&name)));
     }
-    let mut fight = col().w_full().gap(4.0).child(labeled(k, "Stats", "Health, strength and skills. Many characters can share them", input));
+    let mut fight = col().w_full().gap(4.0).child(labeled(k, "Stats", "Stat template (health, attributes, skills). Can be shared across NPCs", input));
     let short = match (sheets, sheet) {
         (Some(all), Some(sheet)) => hint(k, crate::stat_window::in_short(all, &sheet.name)),
-        (Some(_), None) if !stats.is_empty() => hint(k, format!("The game has no stats called {stats}.")).color(k.c.warning.fg),
-        _ => hint(k, "The game's usual ones."),
+        (Some(_), None) if !stats.is_empty() => hint(k, format!("Unknown stat template: {stats}")).color(k.c.warning.fg),
+        _ => hint(k, "Default NPC stats."),
     };
-    let own = Button::new("Own stats…")
+    let own = Button::new("Duplicate stats…")
         .variant(ButtonVariant::Ghost)
         .control_size(ControlSize::Small)
-        .help("Gives this character stats of their own, as a copy of these")
+        .help("Create a dedicated copy of this template for this NPC only")
         .on_press({
             let (from, ids) = (sheet.map_or("NPCGeneric", |s| s.name.as_str()).to_owned(), ids.clone());
             move |s: &mut EditorState, _: &mut Tx| s.new_sheet(&from, ids.clone())
         });
     fight = fight.child(row().w_full().gap(8.0).center_y().child(short.grow(1.0).min_w(0.0)).child(own.build(k).key("character-own-stats")));
-    fight = fight.child(weapon_row(s, k, "Weapon", "What they fight with", "additionalequipment", e, layer));
-    fight = fight.child(weapon_row(s, k, "Second weapon", "What they change to, for example up close", "alternateequipment", e, layer));
+    fight = fight.child(weapon_row(s, k, "Weapon", "Primary equipped weapon", "additionalequipment", e, layer));
+    fight = fight.child(weapon_row(s, k, "Backup weapon", "Secondary weapon (e.g. melee at close range)", "alternateequipment", e, layer));
 
     // ---- talking
-    let mut talk = col().w_full().gap(4.0).child(file_row(k, s, "Conversation", "What they say when the player talks to them", "dialogname", FileKind::Dialogue, e, ids));
+    let mut talk = col().w_full().gap(4.0).child(file_row(k, s, "Conversation", "Dialogue file (.dlg) used when talking to this NPC", "dialogname", FileKind::Dialogue, e, ids));
     let name = e.name.clone();
     let facts = &s.character;
     let words = match facts.goods {
-        Some(0) => "Open, but empty".to_owned(),
-        Some(1) => "Sells 1 thing".to_owned(),
-        Some(n) => format!("Sells {n} things"),
+        Some(0) => "Empty inventory".to_owned(),
+        Some(1) => "1 item stocked".to_owned(),
+        Some(n) => format!("{n} items stocked"),
         None => "None".to_owned(),
     };
-    let button = Button::new(if facts.goods.is_some() { "Goods" } else { "Make a merchant" })
+    let button = Button::new(if facts.goods.is_some() { "Edit shop" } else { "Make merchant" })
         .variant(ButtonVariant::Ghost)
         .control_size(ControlSize::Small)
         .disabled(name.is_empty())
@@ -385,9 +385,9 @@ pub fn view(s: &EditorState, k: &'static Kit, id: SceneEntityId, e: &SceneEntity
         .px(6.0)
         .child(text(words).font(k.ty.small).color(if facts.goods.is_some() { k.c.text_base } else { k.c.text_faint }).truncate().grow(1.0).min_w(0.0))
         .child(button.build(k).key("character-shop"));
-    talk = talk.child(labeled(k, "Shop", "The game finds the goods by the character's name", shop));
+    talk = talk.child(labeled(k, "Shop", "Vendor inventory matched by this NPC's targetname", shop));
     if facts.goods.is_some() && !facts.opens {
-        talk = talk.child(hint(k, "Nothing in the conversation opens the shop yet: pick a reply, then What happens > Open their shop.").color(k.c.warning.fg));
+        talk = talk.child(hint(k, "No dialogue line opens this shop yet. Add Actions > Open shop to a reply.").color(k.c.warning.fg));
     }
 
     let mut more = col().w_full().gap(6.0);

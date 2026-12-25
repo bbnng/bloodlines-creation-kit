@@ -33,7 +33,7 @@ Bloodlines runs **Python 2.1**, so modern syntax like `with` statements, ternary
 ![A script of the game](images/script.png)
 
 Hub-level scripts live under `python/` (for example, `python/santamonica/santamonica.py`). Conversations and map
-connections can invoke functions from them by choosing **Something else, as code**.
+connections can invoke functions from them by choosing **Custom Python code**.
 
 > Editing a vanilla script under `python/` saves the **entire file** in your mod, which means only one mod can modify
 > that script (last in load order wins). Whenever possible, place new code in a standalone script inside your mod's
@@ -48,5 +48,5 @@ Run **Tools > Check scripts** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd>) to
 including inline snippets inside dialogues, connections, and quests. It catches Python 2.1 syntax errors and broken
 references before you launch the game.
 
-After testing in-game, open **Tools > Log of the last game** to review engine and BLSE output. Toggle **Possible
-problems** to filter directly to errors and warnings.
+After testing in-game, open **Tools > Game log** to review engine and BLSE output. Toggle **Errors & warnings** to
+filter directly to errors and warnings.

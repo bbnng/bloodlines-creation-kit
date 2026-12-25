@@ -40,11 +40,11 @@ anywhere, and run `bck-app.exe`. The editor detects your game installation autom
 **[Read the user guide](docs/README.md)** for installation instructions, a
 [step-by-step first mod tutorial](docs/first-mod.md) with screenshots, topic guides for every editor tool, packaging
 instructions, and troubleshooting. The guide is also bundled with the download and available inside the editor under
-**Help > Guide**.
+**Help > User guide**.
 
 ## Quick start
 
-1. Click **Start a mod…** on the start page and name your mod.
+1. Click **New mod…** on the start page and name your mod.
 2. Open a map, such as *Santa Monica (Hub)*.
 3. Use **Edit > Add character…**, pick an appearance, and place the NPC in the level. Configure their name, behavior,
    and dialogue in the right-hand panel.
@@ -56,11 +56,11 @@ instructions, and troubleshooting. The guide is also bundled with the download a
 |---|---|
 | **Maps** | View every map with lighting, props, NPCs, and decals. Move, rotate, duplicate, delete, and place entities, and wire up entity connections (for example, opening a door and playing a sound only if the player has a key). |
 | **Conversations** | Edit existing dialogues or write new ones. Pick moods, conditions, and actions from dropdowns, and switch between list view and a visual node tree. |
-| **Voices and lip sync** (Ctrl+L) | Attach WAV, MP3, OGG, FLAC, or M4A voice files to dialogue lines. Lip sync is generated automatically in any language. |
+| **Voices & lip sync** (Ctrl+L) | Attach WAV, MP3, OGG, FLAC, or M4A voice files to dialogue lines. Lip sync is generated automatically in any language. |
 | **Quests** (Ctrl+J) | Browse and edit all quests, journal entries, XP and money rewards, and every trigger that advances a stage. Create new quests and stages without scripting. |
-| **Items** (Ctrl+E) | Edit weapons, armor, books, and other items through a readable form editor, or clone existing items with "New item like this…". |
+| **Items** (Ctrl+E) | Edit weapons, armor, books, and other items through a readable form editor, or clone existing items with "Clone item…". |
 | **Characters** (Shift+C) | Configure NPC names, factions/attitudes, weapons, dialogues, and shops. Edit shared stat templates (Ctrl+T) or create per-character stats. |
-| **Custom models** (Ctrl+M) | Import FBX, OBJ, or glTF models from Blender or other 3D tools for props, weapons, items, and characters (including Mixamo, Unreal, Rigify, and VRoid rigs) with working facial animation. Export existing game assets with "Save for Blender…". |
+| **Custom models** (Ctrl+M) | Import FBX, OBJ, or glTF models from Blender or other 3D tools for props, weapons, items, and characters (including Mixamo, Unreal, Rigify, and VRoid rigs) with working facial animation. Export existing game assets with "Export for Blender…". |
 | **Custom images** | Import PNG, JPG, TGA, or BMP files for world textures, inventory icons, posters, signs, and graffiti. |
 | **Player outfits** (Ctrl+U) | Customize player models and first-person viewmodel hands per clan, gender, and armor tier. |
 | **Merchants** (Ctrl+G) | Edit vendor inventories and story-progression unlocks, or turn any NPC into a merchant. |
@@ -68,7 +68,7 @@ instructions, and troubleshooting. The guide is also bundled with the download a
 | **Search and replace** (Ctrl+F) | Search across all maps, dialogues, data files, and scripts at once, and bulk-rename references in your mod. |
 | **Validation checks** | Catch broken map connections (Ctrl+K) and Python 2.1 script errors (Ctrl+Shift+K) before launching the game. |
 | **Mod management** | Toggle mods, adjust load order, and inspect conflicts between mods. |
-| **Play this map** (F5) | Launch the game directly into the active map and inspect **Log of the last game** for runtime errors. |
+| **Play map** (F5) | Launch the game directly into the active map and inspect **Game log** for runtime errors. |
 | **Mod Organizer** | Integrates with [Bloodlines Mod Organizer](https://github.com/bbnng/bloodlines-mod-organizer) b0.2+ to read, save, and launch mods directly from your BMO setup. |
 | **AI assistants** | Optional [MCP integration](docs/MCP.md) for Claude and other MCP clients. Disabled unless you explicitly connect an assistant. |
 
@@ -80,7 +80,7 @@ reimports it automatically.
 Navigation matches Blender: middle-click drag to orbit, Shift + middle-click drag to pan, scroll wheel to zoom, and
 right-click + `W A S D Q E` for fly mode. Press `G` to move and `R` to rotate the selection, tap `X`, `Y`, or `Z` to
 lock an axis, and type a number for exact offsets or angles. The status bar at the bottom shows context-sensitive
-shortcuts, and **Help > Keyboard and mouse** lists all bindings.
+shortcuts, and **Help > Keyboard & mouse** lists all bindings.
 
 ## Good to know
 

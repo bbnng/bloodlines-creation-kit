@@ -37,7 +37,7 @@ pub const MADE_OF: [(&str, &str); 10] = [
     ("dirt", "Earth"),
     ("flesh", "Flesh"),
 ];
-const SOLIDS: [(Solid, &str, &str); 3] = [(Solid::Simple, "Simple", "simple"), (Solid::Pieces, "Each piece", "pieces"), (Solid::Nothing, "Not at all", "nothing")];
+const SOLIDS: [(Solid, &str, &str); 3] = [(Solid::Simple, "Simple", "simple"), (Solid::Pieces, "Per mesh", "pieces"), (Solid::Nothing, "None", "nothing")];
 
 /// How a file was imported, to do it again.
 #[derive(Debug, Clone, PartialEq)]
@@ -164,11 +164,11 @@ pub fn choose_model(s: &mut EditorState, tx: &mut Tx) {
 pub fn choose_file(s: &EditorState, tx: &mut Tx, then: impl FnOnce(&mut EditorState, PathBuf) + 'static) {
     let last = s.settings.models.first().and_then(|m| m.file.parent()).map(Path::to_path_buf).filter(|f| f.is_dir());
     let kinds = ["fbx", "obj", "glb", "gltf"].map(str::to_owned).to_vec();
-    let options = FileDialogOptions { title: "Choose a model".into(), directory: last, filters: vec![("Models (FBX, OBJ, glTF)".into(), kinds)], ..Default::default() };
+    let options = FileDialogOptions { title: "Select 3D model".into(), directory: last, filters: vec![("3D Models (FBX, OBJ, glTF)".into(), kinds)], ..Default::default() };
     tx.open_file(options, move |s: &mut EditorState, answer, _| match answer {
         Ok(Some(file)) => then(s, file),
         Ok(None) => {}
-        Err(e) => s.tell(Tone::Bad, "The file window did not open", e.to_string()),
+        Err(e) => s.tell(Tone::Bad, "Could not open file picker", e.to_string()),
     });
 }
 
@@ -182,12 +182,12 @@ pub fn dropped(s: &mut EditorState, files: &[PathBuf]) {
             let place = s.line_to_speak();
             match (place, files.iter().find(|f| crate::voice_doc::is_recording(f))) {
                 (Some((place, words)), Some(file)) => s.bring_voice(place, file.clone(), Some(words)),
-                _ => s.tell(Tone::Info, "Whose voice is this?", "Choose a line of a character in a conversation, then drop the recording again."),
+                _ => s.tell(Tone::Info, "No dialogue line selected", "Select an NPC line in a conversation first, then drop the audio file onto the window."),
             }
         }
         None => match crate::picture_dialog::first_picture(files) {
             Some(picture) => crate::picture_dialog::dropped(s, picture.clone()),
-            None => s.tell(Tone::Info, "This file cannot be brought in", "Models can (FBX, OBJ, glTF), pictures (PNG, JPG, TGA, BMP), and recordings while a line of a conversation is chosen."),
+            None => s.tell(Tone::Info, "Unsupported file type", "Supported drag-and-drop formats: 3D models (FBX, OBJ, glTF), images (PNG, JPG, TGA, BMP), or audio files while an NPC dialogue line is selected."),
         },
     }
 }
@@ -197,7 +197,7 @@ impl EditorState {
     pub fn look_at_model_file(&mut self, file: PathBuf) {
         self.dialog = None;
         self.commit_property();
-        self.read_model("Reading the model", file, |s, file, source| {
+        self.read_model("Loading model", file, |s, file, source| {
             let recipe = s.settings.models.iter().find(|m| m.file == file && m.look.is_none() && m.body.is_none()).cloned().unwrap_or_else(|| {
                 let name = new_name(s, &file, "");
                 Recipe::new(file, name)
@@ -239,25 +239,25 @@ impl EditorState {
     }
 
     fn import_with(&mut self, recipe: Recipe, after: Option<After>) {
-        self.read_model("Reading the model", recipe.file.clone(), move |s, _, source| match &recipe.look {
+        self.read_model("Loading model", recipe.file.clone(), move |s, _, source| match &recipe.look {
             None if recipe.body.is_some() => match s.body_of(&recipe.body.as_ref().map(|b| b.from.clone()).unwrap_or_default()) {
                 Ok(body) => match s.for_body(source, body) {
                     Ok((source, body)) => s.make_body(recipe, Arc::new(source), Arc::new(body), after.unwrap_or(After::Character(None))),
-                    Err(e) => s.tell(Tone::Bad, "The hands were not made", e),
+                    Err(e) => s.tell(Tone::Bad, "Could not build viewmodel hands", e),
                 },
-                Err(e) => s.tell(Tone::Bad, "The character was not made", e),
+                Err(e) => s.tell(Tone::Bad, "Could not compile character model", e),
             },
             Some(look) => match Weapon::read(&s.vfs, &look.from) {
                 Ok(weapon) => s.make_look(recipe, Arc::new(source), Arc::new(weapon), after),
-                Err(e) => s.tell(Tone::Bad, "The model was not made", e),
+                Err(e) => s.tell(Tone::Bad, "Model import failed", e),
             },
             None => s.make_model(recipe, Arc::new(source), after.unwrap_or(After::Show)),
         });
     }
 
     pub fn no_compiler(&mut self) {
-        let why = "The game's model compiler is missing: SDKBinaries\\studiomdl.exe. It comes with the Bloodlines SDK: see Help > Guide > Getting started.";
-        self.tell(Tone::Bad, "The model cannot be made", why);
+        let why = "Missing model compiler (SDKBinaries\\studiomdl.exe). Install the Bloodlines SDK; see Help > User guide > Getting started.";
+        self.tell(Tone::Bad, "Cannot compile model", why);
     }
 
     pub fn make_model(&mut self, recipe: Recipe, source: Arc<Source>, after: After) {
@@ -265,7 +265,7 @@ impl EditorState {
         let (vfs, folder, options) = (self.vfs.clone(), self.settings.mod_folder.clone(), recipe.options());
         self.keep_watch(&recipe, &source);
         self.settings.imported(recipe);
-        self.make_in_background("Making the model", after, move || import(&vfs, &compiler, &source, &options, &folder));
+        self.make_in_background("Compiling model", after, move || import(&vfs, &compiler, &source, &options, &folder));
     }
 
     /// A model is made: the game's files are read again, then it is shown.
@@ -275,12 +275,12 @@ impl EditorState {
                 let notes = made.report.notes.join("\n");
                 let title = made.path.rsplit('/').next().unwrap_or(&made.path).to_owned();
                 let (tone, words, notes) = match (&after, notes.is_empty()) {
-                    (After::Again, true) => (Tone::Good, format!("{title} is as your file is now"), String::new()),
-                    (After::Again, false) => (Tone::Info, format!("{title} is as your file is now"), notes),
+                    (After::Again, true) => (Tone::Good, format!("Reimported {title}"), String::new()),
+                    (After::Again, false) => (Tone::Info, format!("Reimported {title}"), notes),
                     // made from the game's own files, or by an assistant
-                    (After::Nothing, true) => (Tone::Good, format!("{title} is in your mod"), notes),
-                    (_, true) if self.watched.iter().any(|w| w.makes(&made.path)) => (Tone::Good, format!("{title} is in your mod"), "Change your file and save it again: it comes in by itself.".into()),
-                    (_, none) => (if none { Tone::Good } else { Tone::Info }, format!("{title} is in your mod"), notes),
+                    (After::Nothing, true) => (Tone::Good, format!("Imported {title}"), notes),
+                    (_, true) if self.watched.iter().any(|w| w.makes(&made.path)) => (Tone::Good, format!("Imported {title}"), "Auto-reimport active: saving the source file reloads it automatically.".into()),
+                    (_, none) => (if none { Tone::Good } else { Tone::Info }, format!("Imported {title}"), notes),
                 };
                 self.tell(tone, words, notes);
                 if let After::Item(item) = &after {
@@ -292,7 +292,7 @@ impl EditorState {
                 self.then_model = Some((made.path, after));
                 self.remount();
             }
-            Err(e) => self.tell(Tone::Bad, "The model was not made", e),
+            Err(e) => self.tell(Tone::Bad, "Model import failed", e),
         }
     }
 
@@ -346,12 +346,12 @@ pub fn view(s: &EditorState, k: &'static Kit, i: &ImportModel, layer: &mut Vec<E
     let there = s.vfs.get(&model_path(&i.name.text)).is_some();
     let note = match &problem {
         Some(p) => hint(k, p.clone()).color(k.c.danger.fg),
-        None if there => hint(k, "There is one with this name: it is replaced in your mod.").color(k.c.warning.fg),
-        None => hint(k, format!("The game finds it as {}", model_path(&i.name.text))),
+        None if there => hint(k, "A model with this name already exists and will be overwritten in your mod.").color(k.c.warning.fg),
+        None => hint(k, format!("Output path: {}", model_path(&i.name.text))),
     };
 
     let percent = TextInput::new(&i.percent)
-        .label("Size in percent")
+        .label("Scale (%)")
         .width(Some(76.0))
         .invalid(i.scale().is_none())
         .on_edit_opt(|s: &mut EditorState| importing(s).map(|i| &mut i.percent))
@@ -360,17 +360,17 @@ pub fn view(s: &EditorState, k: &'static Kit, i: &ImportModel, layer: &mut Vec<E
     let metres = i.size * i.scale().unwrap_or(1.0) / UNITS_PER_METRE;
     let person = metres.z / 1.83;
     let next_to = match person {
-        p if p > 1.6 => format!("{p:.1} times as high as a person"),
-        p if p > 0.8 => "about as high as a person".to_owned(),
-        p if p > 0.1 => format!("{:.0}% of a person's height", p * 100.0),
-        _ => "small beside a person".to_owned(),
+        p if p > 1.6 => format!("{p:.1}x human height"),
+        p if p > 0.8 => "roughly human height".to_owned(),
+        p if p > 0.1 => format!("{:.0}% of human height", p * 100.0),
+        _ => "small prop".to_owned(),
     };
-    let size = format!("{} wide, {} deep, {} high: {next_to}", length(metres.y), length(metres.x), length(metres.z));
+    let size = format!("{} W x {} D x {} H ({next_to})", length(metres.y), length(metres.x), length(metres.z));
     let size_row = row().w_full().gap(8.0).center_y().child(percent).child(muted(k, "%")).child(hint(k, size).grow(1.0).min_w(0.0));
 
     let at = SOLIDS.iter().position(|s| s.0 == i.recipe.solid);
     let solid = SegmentedControl::new(&SOLIDS.map(|s| s.1), at)
-        .label("What people bump into")
+        .label("Collision")
         .width(None)
         .on_pick(|s: &mut EditorState, n, _| {
             if let Some(i) = importing(s) {
@@ -384,7 +384,7 @@ pub fn view(s: &EditorState, k: &'static Kit, i: &ImportModel, layer: &mut Vec<E
         s,
         k,
         "import-surface".into(),
-        "Made of",
+        "Surface material",
         known.to_owned(),
         Some(&i.recipe.surface),
         || MADE_OF.map(|(v, l)| (v.to_owned(), l.to_owned(), String::new())).to_vec(),
@@ -398,7 +398,7 @@ pub fn view(s: &EditorState, k: &'static Kit, i: &ImportModel, layer: &mut Vec<E
 
     let mut about = about(k, &i.source);
     if !i.source.bones.is_empty() {
-        about = about.child(hint(k, "It has a skeleton, which a thing does not need. For a character: select one in the map and choose Own model."));
+        about = about.child(hint(k, "Contains an armature (unused for static props). To import a character, select an NPC in a map and click Import model."));
     }
 
     let mut left = col()
@@ -407,12 +407,12 @@ pub fn view(s: &EditorState, k: &'static Kit, i: &ImportModel, layer: &mut Vec<E
         .min_w(0.0)
         .gap(12.0)
         .child(labeled(k, "Name", "", name).child(note))
-        .child(labeled(k, "Size", "100% is as large as in the program it comes from", size_row))
-        .child(labeled(k, "Solid", "What people and things bump into: one shape around everything, one around each separate piece, or nothing", solid))
-        .child(labeled(k, "Made of", "How it sounds, and what bullets leave on it", row().w_full().child(made_of)));
+        .child(labeled(k, "Scale", "100% keeps the original scale from your 3D software", size_row))
+        .child(labeled(k, "Collision", "Simple: single convex hull. Per mesh: separate hull per sub-mesh. None: non-solid.", solid))
+        .child(labeled(k, "Surface material", "Controls impact decals and sound effects", row().w_full().child(made_of)));
     if s.map().is_some() {
         let place = i.place;
-        let toggle = Checkbox::new(place).label("Put it into the map").on_toggle(move |s: &mut EditorState| {
+        let toggle = Checkbox::new(place).label("Place in open map").on_toggle(move |s: &mut EditorState| {
             if let Some(i) = importing(s) {
                 i.place = !place;
             }
@@ -420,7 +420,7 @@ pub fn view(s: &EditorState, k: &'static Kit, i: &ImportModel, layer: &mut Vec<E
         left = left.child(toggle.build(k).key("import-place"));
     }
     if no_mod {
-        left = left.child(hint(k, "Choose a mod first (File > Choose mod).").color(k.c.warning.fg));
+        left = left.child(hint(k, "Select a mod first (File > Select mod).").color(k.c.warning.fg));
     }
     let right = col().w(330.0).gap(8.0).child(crate::preview::view(s, k)).child(about);
     let bad = problem.is_some() || i.scale().is_none() || no_mod;
@@ -445,13 +445,13 @@ pub fn about(k: &Kit, source: &Source) -> El {
     let n = source.triangles();
     let mut about = col().w_full().gap(2.0).child(muted(k, format!("{}, {}", plural(n, "triangle"), plural(source.parts.len(), "material"))));
     if n > MANY {
-        about = about.child(hint(k, "That is a lot for this game: its own characters have about 4000. The compiler may refuse it.").color(k.c.warning.fg));
+        about = about.child(hint(k, "High triangle count for this engine (vanilla NPCs use ~4,000). The compiler may reject it.").color(k.c.warning.fg));
     }
     for m in source.materials.iter().enumerate().filter(|(n, _)| source.parts.iter().any(|p| p.0 == *n)).map(|m| m.1).take(8) {
         let (words, color) = match (&m.missing, &m.picture) {
-            (Some(missing), _) => (format!("{}: {missing} is not there. Put it beside the model's file.", m.name), k.c.warning.fg),
-            (_, Some(_)) => (format!("{}: with its texture", m.name), k.c.text_muted),
-            _ => (format!("{}: one color", m.name), k.c.text_muted),
+            (Some(missing), _) => (format!("{}: missing texture '{missing}'. Place it next to the model file.", m.name), k.c.warning.fg),
+            (_, Some(_)) => (format!("{}: textured", m.name), k.c.text_muted),
+            _ => (format!("{}: solid color", m.name), k.c.text_muted),
         };
         about = about.child(text(words).font(k.ty.small).color(color).wrap_anywhere());
     }

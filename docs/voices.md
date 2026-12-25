@@ -18,18 +18,18 @@ players will hear silence on that line.
 
 ## Reviewing and adjusting lip sync
 
-Open **Tools > Voices and lip sync** (<kbd>Ctrl</kbd>+<kbd>L</kbd>) to browse all voice lines, play them back, and
+Open **Tools > Voices & lip sync** (<kbd>Ctrl</kbd>+<kbd>L</kbd>) to browse all voice lines, play them back, and
 inspect the generated mouth animation.
 
 ![A line of Mercurio's](images/voices.png)
 
 - Click **▷** to play the full clip, or click any word to play from that point. The red bars indicate mouth openness.
-- If the lip sync looks off, check the **What is said** transcript to make sure it matches the spoken words, then click
-  **Make lip sync again**.
-- For non-English recordings, leave **What is said** blank so the alignment runs purely on audio acoustics.
-- Filter by **Without lip sync** to find recordings that still need lip-sync data.
+- If the lip sync looks off, check the **Transcript** field to make sure it matches the spoken words, then click
+  **Regenerate lip sync**.
+- For non-English recordings, leave **Transcript** blank so the alignment runs purely on audio acoustics.
+- Filter by **Missing lip sync** to find recordings that still need lip-sync data.
 
-You can also override vanilla voice files using **Replace recording…**.
+You can also override vanilla voice files using **Replace audio…**.
 
 ## Recording tips
 

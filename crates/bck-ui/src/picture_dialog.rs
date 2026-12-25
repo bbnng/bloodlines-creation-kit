@@ -73,28 +73,28 @@ fn front(s: &mut EditorState) -> Option<&mut NewPoster> {
 
 pub fn choose_picture(tx: &mut Tx, then: impl FnOnce(&mut EditorState, PathBuf) + 'static) {
     let kinds = PICTURE_ENDINGS.map(str::to_owned).to_vec();
-    let options = FileDialogOptions { title: "Choose a picture".into(), filters: vec![("Pictures (PNG, JPG, TGA, BMP)".into(), kinds)], ..Default::default() };
+    let options = FileDialogOptions { title: "Select image".into(), filters: vec![("Images (PNG, JPG, TGA, BMP)".into(), kinds)], ..Default::default() };
     tx.open_file(options, move |s: &mut EditorState, answer, _| match answer {
         Ok(Some(file)) => then(s, file),
         Ok(None) => {}
-        Err(e) => s.tell(Tone::Bad, "The file window did not open", e.to_string()),
+        Err(e) => s.tell(Tone::Bad, "Could not open file picker", e.to_string()),
     });
 }
 
 /// Asks where a texture is to be saved as a PNG.
 pub fn choose_place(tx: &mut Tx, texture: String) {
     let stem = texture.rsplit('/').next().unwrap_or(&texture).to_owned();
-    let options = FileDialogOptions { title: "Save as a picture".into(), file_name: Some(format!("{stem}.png")), filters: vec![("PNG".into(), vec!["png".into()])], ..Default::default() };
+    let options = FileDialogOptions { title: "Export PNG".into(), file_name: Some(format!("{stem}.png")), filters: vec![("PNG".into(), vec!["png".into()])], ..Default::default() };
     tx.save_file(options, move |s: &mut EditorState, answer, _| match answer {
         Ok(Some(file)) => {
             let file = file.with_extension("png");
             match s.save_picture(&texture, &file) {
-                Ok(_) => s.tell(Tone::Good, format!("{} is saved", file.file_name().unwrap_or_default().to_string_lossy()), "Change it, then choose it with \u{201c}Own picture\u{201d}."),
-                Err(e) => s.tell(Tone::Bad, "The picture was not saved", e),
+                Ok(_) => s.tell(Tone::Good, format!("Exported {}", file.file_name().unwrap_or_default().to_string_lossy()), "Edit the file, then click Replace texture to import it."),
+                Err(e) => s.tell(Tone::Bad, "Export failed", e),
             }
         }
         Ok(None) => {}
-        Err(e) => s.tell(Tone::Bad, "The file window did not open", e.to_string()),
+        Err(e) => s.tell(Tone::Bad, "Could not open save dialog", e.to_string()),
     });
 }
 
@@ -115,7 +115,7 @@ impl EditorState {
     pub fn need_a_mod(&mut self) -> bool {
         let chosen = !self.settings.mod_folder.trim().is_empty();
         if !chosen {
-            self.tell(Tone::Info, "Choose a mod first", "File > Choose mod: what you make goes into its folder.");
+            self.tell(Tone::Info, "Select a mod first", "Select or create a mod via File > Select mod before importing assets.");
         }
         chosen
     }
@@ -138,11 +138,11 @@ impl EditorState {
     pub fn ask_poster(&mut self, file: PathBuf, what_for: Option<(Vec<SceneEntityId>, PropTarget)>) {
         self.commit_property();
         self.dialog = None;
-        self.call_in_background("Reading the picture", move || {
+        self.call_in_background("Loading image", move || {
             let read = open_picture(&file);
             Box::new(move |s: &mut Self| match read {
                 Ok(picture) => s.show_poster(file, picture, what_for),
-                Err(e) => s.tell(Tone::Bad, "This picture cannot be brought in", e),
+                Err(e) => s.tell(Tone::Bad, "Could not load image", e),
             })
         });
     }
@@ -211,7 +211,7 @@ impl EditorState {
     /// Makes the picture's files. `again`: only because the picture has changed.
     pub fn picture_again(&mut self, file: PathBuf, to: To, again: bool, then: impl FnOnce(&mut Self) + Send + 'static) {
         let (vfs, folder) = (self.vfs.clone(), self.settings.mod_folder.clone());
-        self.call_in_background("Bringing in the picture", move || {
+        self.call_in_background("Importing image", move || {
             let make = || -> Result<MadePicture, String> {
                 let picture = open_picture(&file)?;
                 let (texture, size, mut notes, files) = match &to {
@@ -238,13 +238,13 @@ impl EditorState {
         self.made_picture = Some(made.clone());
         let made = match made {
             Ok(made) => made,
-            Err(e) => return self.tell(Tone::Bad, "The picture was not brought in", e),
+            Err(e) => return self.tell(Tone::Bad, "Image import failed", e),
         };
         let name = made.texture.rsplit('/').next().unwrap_or(&made.texture);
-        let title = if again { format!("{name} is as your file is now") } else { format!("{name} is in your mod") };
+        let title = if again { format!("Reimported {name}") } else { format!("Imported {name}") };
         let mut notes = made.notes.join("\n");
         if notes.is_empty() && !again {
-            notes = "Change your picture and save it again: it comes in by itself.".into();
+            notes = "Auto-reimport active: saving the image reloads it automatically.".into();
         }
         self.tell(if made.notes.is_empty() { Tone::Good } else { Tone::Info }, title, notes);
         let (to, texture) = (to.clone(), made.texture);
@@ -288,7 +288,7 @@ impl EditorState {
                 self.then_picture = Some(Box::new(move |s: &mut Self| s.show_new_texture(&texture)));
                 self.remount();
             }
-            Err(e) => self.tell(Tone::Bad, "The picture is still there", e),
+            Err(e) => self.tell(Tone::Bad, "Could not revert texture", e),
         }
     }
 
@@ -324,11 +324,11 @@ pub fn view(s: &EditorState, k: &'static Kit, p: &NewPoster, layer: &mut Vec<El>
     let there = poster.as_ref().is_some_and(|p| s.vfs.get(&format!("materials/{}.vmt", p.name)).is_some());
     let note = match &problem {
         Some(p) => hint(k, p.clone()).color(k.c.danger.fg),
-        None if there => hint(k, "There is one with this name: it is replaced in your mod.").color(k.c.warning.fg),
-        None => hint(k, format!("The game finds it as decals/{}", p.name.text.trim())),
+        None if there => hint(k, "A decal with this name already exists and will be overwritten in your mod.").color(k.c.warning.fg),
+        None => hint(k, format!("Output path: decals/{}", p.name.text.trim())),
     };
     let width = TextInput::new(&p.width)
-        .label("Width in centimetres")
+        .label("Width (cm)")
         .width(Some(76.0))
         .invalid(problem.is_none() && poster.is_none())
         .on_edit_opt(|s: &mut EditorState| front(s).map(|p| &mut p.width))
@@ -336,7 +336,7 @@ pub fn view(s: &EditorState, k: &'static Kit, p: &NewPoster, layer: &mut Vec<El>
         .build(k)
         .key("poster-width");
     let high = poster.as_ref().map(|q| q.width / UNITS / 100.0 * p.picture.height() as f32 / p.picture.width().max(1) as f32);
-    let words = high.map_or("From 1 to 2000.".to_owned(), |h| format!("and {} high. A door is about 2.40 m high.", length(h)));
+    let words = high.map_or("Enter a value between 1 and 2000.".to_owned(), |h| format!("Height: {} (standard door: ~2.40 m)", length(h)));
     let mut left = col()
         .grow(1.0)
         .flex_basis(0.0)
@@ -346,7 +346,7 @@ pub fn view(s: &EditorState, k: &'static Kit, p: &NewPoster, layer: &mut Vec<El>
         .child(labeled(k, "Width", "", row().w_full().gap(8.0).center_y().child(width).child(muted(k, "cm")).child(hint(k, words).grow(1.0).min_w(0.0))));
     if s.map().is_some() && p.what_for.is_none() {
         let place = p.place;
-        let toggle = Checkbox::new(place).label("Put it onto the wall the camera looks at").on_toggle(move |s: &mut EditorState| {
+        let toggle = Checkbox::new(place).label("Place decal in open map").on_toggle(move |s: &mut EditorState| {
             if let Some(p) = front(s) {
                 p.place = !place;
             }
@@ -354,11 +354,11 @@ pub fn view(s: &EditorState, k: &'static Kit, p: &NewPoster, layer: &mut Vec<El>
         left = left.child(toggle.build(k).key("poster-place"));
     }
     if no_mod {
-        left = left.child(hint(k, "Choose a mod first (File > Choose mod).").color(k.c.warning.fg));
+        left = left.child(hint(k, "Select a mod first (File > Select mod).").color(k.c.warning.fg));
     }
     let size = [p.picture.width(), p.picture.height()];
-    let right = col().w(300.0).gap(8.0).child(shown(k, &p.shown, size, 284.0)).child(hint(k, format!("{} x {}. What is see-through in the picture is see-through on the wall.", size[0], size[1])));
-    rune_kit::Dialog::new("new-poster", format!("Poster from {}", p.file.file_name().unwrap_or_default().to_string_lossy()))
+    let right = col().w(300.0).gap(8.0).child(shown(k, &p.shown, size, 284.0)).child(hint(k, format!("{} x {} px (alpha transparency supported)", size[0], size[1])));
+    rune_kit::Dialog::new("new-poster", format!("Import poster: {}", p.file.file_name().unwrap_or_default().to_string_lossy()))
         .open(true)
         .on_close(close)
         .width(760.0)

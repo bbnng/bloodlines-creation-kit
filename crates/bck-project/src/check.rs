@@ -25,9 +25,9 @@ pub enum ProblemKind {
 impl ProblemKind {
     pub fn label(self) -> &'static str {
         match self {
-            Self::BrokenOutput => "Connections the game cannot read",
-            Self::NobodyCalled => "Names nobody has",
-            Self::UnknownInput => "Commands the target may not know",
+            Self::BrokenOutput => "Invalid outputs",
+            Self::NobodyCalled => "Missing targets",
+            Self::UnknownInput => "Unknown inputs",
             Self::MissingFile => "Missing files",
             Self::UnknownClass => "Unknown classes",
         }
@@ -97,7 +97,7 @@ pub fn check_map(scene: &ProjectScene, defs: &Definitions, vfs: &VirtualFs, befo
         };
         let class = defs.get(&e.classname);
         if class.is_none() && !defs.classes.is_empty() {
-            add(ProblemKind::UnknownClass, "classname", format!("The game's definitions have no `{}`.", e.classname));
+            add(ProblemKind::UnknownClass, "classname", format!("Unknown entity class `{}`.", e.classname));
         }
         for (key, value) in &e.properties {
             let is_output = class.is_some_and(|c| c.output(key).is_some());
@@ -107,23 +107,23 @@ pub fn check_map(scene: &ProjectScene, defs: &Definitions, vfs: &VirtualFs, befo
         }
         for (_, key, c) in e.connections() {
             if c.too_long() {
-                add(ProblemKind::BrokenOutput, key, format!("{key}: a part is longer than the 255 characters the game has room for"));
+                add(ProblemKind::BrokenOutput, key, format!("{key}: exceeds the 255-character field limit"));
             }
             if !known(&c.target) {
-                add(ProblemKind::NobodyCalled, key, format!("{key}: nothing is called `{}`", c.target));
+                add(ProblemKind::NobodyCalled, key, format!("{key}: target `{}` not found", c.target));
             } else if !c.target.is_empty() && c.input.is_empty() {
                 if c.script.is_empty() {
-                    add(ProblemKind::BrokenOutput, key, format!("{key}: `{}` is not told what to do", c.target));
+                    add(ProblemKind::BrokenOutput, key, format!("{key}: missing input for `{}`", c.target));
                 }
             } else if !c.target.is_empty() && !knows_input(defs, &classes_of, e, &c) {
-                add(ProblemKind::UnknownInput, key, format!("{key}: `{}` does not know `{}`", c.target, c.input));
+                add(ProblemKind::UnknownInput, key, format!("{key}: `{}` does not accept input `{}`", c.target, c.input));
             }
         }
         for property in class.iter().flat_map(|c| &c.properties) {
             let Some(value) = e.get(&property.key).map(str::trim).filter(|v| !v.is_empty()) else { continue };
             match property.kind {
                 ValueKind::Target if !property.key.eq_ignore_ascii_case("targetname") && !known(value) => {
-                    add(ProblemKind::NobodyCalled, &property.key, format!("{}: nothing is called `{value}`", property.label));
+                    add(ProblemKind::NobodyCalled, &property.key, format!("{}: target `{value}` not found", property.label));
                 }
                 ValueKind::Model if value.to_ascii_lowercase().ends_with(".mdl") && vfs.get(value).is_none() => {
                     add(ProblemKind::MissingFile, &property.key, format!("{}: {value}", property.label));

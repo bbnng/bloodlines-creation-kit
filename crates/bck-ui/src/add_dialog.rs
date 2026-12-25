@@ -111,7 +111,7 @@ impl EditorState {
 pub fn view(s: &EditorState, k: &'static Kit, add: &AddObject, layer: &mut Vec<El>) {
     let hits = add.matches(s);
     let chosen = add.class.as_deref().and_then(|c| hits.iter().find(|h| h.name == c)).or(hits.first()).copied();
-    let search = theme::search(&add.search, "Search by name or what it does")
+    let search = theme::search(&add.search, "Search by name or description")
         .on_edit_opt(|s: &mut EditorState| adding(s).map(|a| &mut a.search))
         .on_submit(|s: &mut EditorState, _| {
             let class = match &s.dialog {
@@ -149,8 +149,8 @@ pub fn view(s: &EditorState, k: &'static Kit, add: &AddObject, layer: &mut Vec<E
         .w(150.0)
         .h_full()
         .padding(8.0)
-        .child(kind_row("Most used", Show::Common))
-        .child(kind_row("Everything", Show::All))
+        .child(kind_row("Common", Show::Common))
+        .child(kind_row("All", Show::All))
         .children(kinds.into_iter().map(|kind| kind_row(kind.label(), Show::Kind(kind))));
 
     let mut list = col().w_full().padding(8.0);
@@ -189,11 +189,11 @@ pub fn view(s: &EditorState, k: &'static Kit, add: &AddObject, layer: &mut Vec<E
     }
     if hits.is_empty() {
         let body = if s.defs.classes.is_empty() {
-            "The list of objects comes with the Bloodlines SDK (SDKBinaries\\vampire.fgd), which is not in this game folder."
+            "Entity definitions come from the Bloodlines SDK (SDKBinaries\\vampire.fgd), which was not found in the game folder."
         } else {
-            "No object has all these words in its name or description."
+            "No entity classes match your search."
         };
-        list = list.child(empty(k, "Nothing found", body));
+        list = list.child(empty(k, "No matches", body));
     }
 
     let mut about = col().w(250.0).h_full().padding(16.0).gap(8.0);
@@ -206,7 +206,7 @@ pub fn view(s: &EditorState, k: &'static Kit, add: &AddObject, layer: &mut Vec<E
         about = about.child(hint(k, plain.unwrap_or(long).to_owned()));
         if !class.inputs.is_empty() {
             let names: Vec<&str> = class.inputs.iter().map(|i| i.name.as_str()).take(12).collect();
-            about = about.child(muted(k, "Can be told to").pt(6.0)).child(hint(k, names.join(", ")));
+            about = about.child(muted(k, "Inputs").pt(6.0)).child(hint(k, names.join(", ")));
         }
     }
     let class = chosen.map(|c| c.name.clone());
@@ -226,7 +226,7 @@ pub fn view(s: &EditorState, k: &'static Kit, add: &AddObject, layer: &mut Vec<E
                 .child(el().w(1.0).h_full().fill(k.c.border_weak))
                 .child(about),
         );
-    rune_kit::Dialog::new("add-object", "Add to the map")
+    rune_kit::Dialog::new("add-object", "Add entity")
         .open(true)
         .on_close(close)
         .width(800.0)

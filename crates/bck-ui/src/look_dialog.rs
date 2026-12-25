@@ -142,7 +142,7 @@ pub fn choose_place(s: &mut EditorState, tx: &mut Tx, what: Export) {
     let stem = path.rsplit('/').next().unwrap_or(path).trim_end_matches(".mdl").trim_end_matches(".txt").to_owned();
     let folder = s.settings.models.first().and_then(|m| m.file.parent()).map(PathBuf::from).filter(|f| f.is_dir());
     let options = FileDialogOptions {
-        title: "Save for Blender".into(),
+        title: "Export for Blender".into(),
         directory: folder,
         file_name: Some(format!("{stem}.glb")),
         filters: vec![("glTF".into(), vec!["glb".into()])],
@@ -152,12 +152,12 @@ pub fn choose_place(s: &mut EditorState, tx: &mut Tx, what: Export) {
         Ok(Some(file)) => {
             let file = file.with_extension("glb");
             match s.save_for_blender(&what, &file) {
-                Ok(note) => s.tell(Tone::Good, format!("{} is saved", file.file_name().unwrap_or_default().to_string_lossy()), note),
-                Err(e) => s.tell(Tone::Bad, "The model was not saved", e),
+                Ok(note) => s.tell(Tone::Good, format!("Exported {}", file.file_name().unwrap_or_default().to_string_lossy()), note),
+                Err(e) => s.tell(Tone::Bad, "Export failed", e),
             }
         }
         Ok(None) => {}
-        Err(e) => s.tell(Tone::Bad, "The file window did not open", e.to_string()),
+        Err(e) => s.tell(Tone::Bad, "Could not open save dialog", e.to_string()),
     });
 }
 
@@ -193,17 +193,17 @@ impl EditorState {
         let (parcel, note) = match what {
             Export::Model(path) => {
                 let parcel = model_parcel(&self.vfs, path)?;
-                let mut note = "In Blender: File > Import > glTF.".to_owned();
+                let mut note = "Import in Blender via File > Import > glTF 2.0.".to_owned();
                 if bck_import::Body::is_one(path) {
-                    note.push_str(" Its skeleton comes with it. Leave the skeleton as it is, change or replace the objects, and export all of it. Eyes go on looking around if they are changed and not replaced.");
+                    note.push_str(" Keep the armature intact, edit or replace the meshes, and export the full scene with skeleton.");
                 }
                 (parcel, note)
             },
             Export::Item(path) => {
                 let weapon = self.weapon_of(path)?.0;
-                let mut note = "In Blender: File > Import > glTF. Leave it where it stands: there the hand holds it.".to_owned();
+                let mut note = "Import in Blender via File > Import > glTF 2.0. Align your mesh to the reference so the grip matches.".to_owned();
                 if weapon.parts.len() > 1 {
-                    note.push_str(" Its objects are the parts that move; keep their names.");
+                    note.push_str(" Keep the original object names for animated parts.");
                 }
                 (weapon.parcel(&self.vfs), note)
             }
@@ -217,10 +217,10 @@ impl EditorState {
         self.dialog = None;
         self.commit_property();
         let item = item.to_owned();
-        self.read_model("Reading the model", file, move |s, file, source| {
+        self.read_model("Loading model", file, move |s, file, source| {
             let (weapon, from) = match s.weapon_of(&item) {
                 Ok(w) => w,
-                Err(e) => return s.tell(Tone::Bad, "This item cannot get a new look", e),
+                Err(e) => return s.tell(Tone::Bad, "Cannot replace this item's model", e),
             };
             let title = s.docs.iter().find_map(|d| match d {
                 Doc::Data(d) if d.path.eq_ignore_ascii_case(&item) => d.title().map(str::to_owned),
@@ -272,7 +272,7 @@ impl EditorState {
         self.keep_watch(&recipe, &source);
         self.settings.imported(recipe);
         let after = after.unwrap_or_else(|| After::Item(look.item.clone()));
-        self.make_in_background("Making the models", after, move || import_weapon(&vfs, &compiler, &source, &weapon, &look.hold, &name, &surface, &folder));
+        self.make_in_background("Compiling item models", after, move || import_weapon(&vfs, &compiler, &source, &weapon, &look.hold, &name, &surface, &folder));
     }
 
     /// Writes new models into an item's file.
@@ -303,13 +303,13 @@ pub fn view(s: &EditorState, k: &'static Kit, l: &NewLook, layer: &mut Vec<El>) 
         .key("look-name");
     let note = match &problem {
         Some(p) => hint(k, p.clone()).color(k.c.danger.fg),
-        None if s.vfs.get(&model_path(&l.name.text)).is_some() => hint(k, "There is one with this name: it is replaced in your mod.").color(k.c.warning.fg),
-        None => hint(k, format!("The game finds it as {}", model_path(&l.name.text))),
+        None if s.vfs.get(&model_path(&l.name.text)).is_some() => hint(k, "A model with this name already exists and will be overwritten in your mod.").color(k.c.warning.fg),
+        None => hint(k, format!("Output path: {}", model_path(&l.name.text))),
     };
 
     let bad_size = number(&l.percent).is_none_or(|p| p <= 0.0);
     let percent = TextInput::new(&l.percent)
-        .label("Size in percent")
+        .label("Scale (%)")
         .width(Some(76.0))
         .invalid(bad_size)
         .on_edit_opt(|s: &mut EditorState| front(s).map(|l| &mut l.percent))
@@ -322,7 +322,7 @@ pub fn view(s: &EditorState, k: &'static Kit, l: &NewLook, layer: &mut Vec<El>) 
         .key("look-size");
     let long = |(lo, hi): (Vec3, Vec3)| (hi - lo).max_element() / UNITS_PER_METRE;
     let old = l.weapon.shape.iter().flat_map(|p| p.2.iter().flatten()).fold((Vec3::INFINITY, Vec3::NEG_INFINITY), |(lo, hi), v| (lo.min(v.at), hi.max(v.at)));
-    let words = format!("{} long, the old one {}", length(long(l.source.bounds()) * l.look.hold.scale), length(long(old)));
+    let words = format!("Length: {} (original: {})", length(long(l.source.bounds()) * l.look.hold.scale), length(long(old)));
     let size = row().w_full().gap(8.0).center_y().child(percent).child(muted(k, "%")).child(hint(k, words).grow(1.0).min_w(0.0));
 
     let press = |label: &str, help: &str, act: fn(&mut NewLook)| {
@@ -341,13 +341,13 @@ pub fn view(s: &EditorState, k: &'static Kit, l: &NewLook, layer: &mut Vec<El>) 
     let turns = row()
         .w_full()
         .gap(6.0)
-        .child(press("Tip over", "A quarter turn, end over end", |l| l.turn(l.weapon.axes().1)))
-        .child(press("Spin", "A quarter turn around its length", |l| l.turn(l.weapon.axes().0)))
-        .child(press("Fit again", "Lays it over the old one, as well as it goes", |l| {
+        .child(press("Flip 90°", "Rotate 90 degrees end-over-end", |l| l.turn(l.weapon.axes().1)))
+        .child(press("Roll 90°", "Rotate 90 degrees around the length axis", |l| l.turn(l.weapon.axes().0)))
+        .child(press("Auto-fit", "Reset alignment to match the original model", |l| {
             let hold = l.weapon.best_hold(&l.source);
             l.hold(hold);
         }));
-    let names = [("Along", "Towards the tip or the muzzle"), ("Sideways", "Towards its broad side"), ("Through", "Towards its flat side")];
+    let names = [("Length", "Offset along barrel/blade"), ("Side", "Offset sideways"), ("Depth", "Offset perpendicular to flat side")];
     let mut shifts = row().w_full().gap(12.0);
     for (i, (label, help)) in names.into_iter().enumerate() {
         let input = TextInput::new(&l.moved[i])
@@ -362,14 +362,14 @@ pub fn view(s: &EditorState, k: &'static Kit, l: &NewLook, layer: &mut Vec<El>) 
             })
             .build(k)
             .key(format!("look-move-{i}"));
-        shifts = shifts.child(crate::items::half(labeled(k, &format!("{label}, cm"), help, input)));
+        shifts = shifts.child(crate::items::half(labeled(k, &format!("{label} (cm)"), help, input)));
     }
     let known = MADE_OF.iter().find(|m| m.0 == l.recipe.surface).map_or(l.recipe.surface.as_str(), |m| m.1);
     let made_of = dropdown(
         s,
         k,
         "look-surface".into(),
-        "Made of",
+        "Surface material",
         known.to_owned(),
         Some(&l.recipe.surface),
         || MADE_OF.map(|(v, l)| (v.to_owned(), l.to_owned(), String::new())).to_vec(),
@@ -386,17 +386,17 @@ pub fn view(s: &EditorState, k: &'static Kit, l: &NewLook, layer: &mut Vec<El>) 
         .min_w(0.0)
         .gap(12.0)
         .child(labeled(k, "Name", "", name).child(note))
-        .child(labeled(k, "Size", "100% is as large as in the program it comes from", size))
-        .child(labeled(k, "Turn", "", turns))
+        .child(labeled(k, "Scale", "100% keeps the original scale from your 3D software", size))
+        .child(labeled(k, "Orientation", "", turns))
         .child(shifts)
-        .child(labeled(k, "Made of", "How it sounds when it falls", row().w_full().child(made_of)));
+        .child(labeled(k, "Surface material", "Controls impact sound when dropped", row().w_full().child(made_of)));
     if no_mod {
-        left = left.child(hint(k, "Choose a mod first (File > Choose mod).").color(k.c.warning.fg));
+        left = left.child(hint(k, "Select a mod first (File > Select mod).").color(k.c.warning.fg));
     }
 
     let show = l.show_old;
     let ghost = Checkbox::new(show)
-        .label("Show the old one")
+        .label("Show reference model")
         .on_toggle(move |s: &mut EditorState| {
             if let Some(l) = front(s) {
                 l.show_old = !show;
@@ -406,12 +406,12 @@ pub fn view(s: &EditorState, k: &'static Kit, l: &NewLook, layer: &mut Vec<El>) 
         .key("look-old");
     let places: Vec<&str> = l.weapon.roles().map(Role::words).collect();
     let mut right = col().w(330.0).gap(8.0).child(crate::preview::view(s, k)).child(ghost).child(about(k, &l.source));
-    right = right.child(hint(k, format!("Seen {}.", places.join(", "))));
+    right = right.child(hint(k, format!("Generates models for: {}.", places.join(", "))));
     if l.weapon.parts.len() > 1 {
         let parts = l.weapon.parts[1..].join(", ");
-        right = right.child(hint(k, format!("Objects named {parts} move like those of the old one.")));
+        right = right.child(hint(k, format!("Animated sub-parts preserved if named: {parts}.")));
     }
-    rune_kit::Dialog::new("new-look", format!("New look for {}", l.title))
+    rune_kit::Dialog::new("new-look", format!("Import item model: {}", l.title))
         .open(true)
         .on_close(close)
         .width(820.0)

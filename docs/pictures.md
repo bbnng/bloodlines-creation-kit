@@ -7,7 +7,7 @@ The editor accepts PNG, JPG, TGA, and BMP image files.
 ## Posters, signs, and graffiti
 
 1. Open a map and point the viewport directly at the target wall.
-2. Choose **File > Poster from a picture…**, or drag an image file straight into the viewport.
+2. Choose **File > Import poster…**, or drag an image file straight into the viewport.
 3. Set the desired width in centimeters.
 4. Click **Import**.
 
@@ -21,19 +21,19 @@ areas in a PNG let the underlying wall show through, which makes PNG ideal for g
 Textures cover walls, floors, props, and character models.
 
 1. Open the **Files** tab on the left and search for the texture by name.
-2. Select it and click **Save as PNG…** on the right.
+2. Select it and click **Export PNG…** on the right.
 3. Edit the exported PNG in any image editor.
-4. Click **Own picture…** and select your edited file.
+4. Click **Replace texture…** and select your edited file.
 
 Replacing a texture updates it **everywhere** in the game that material is used. Higher-resolution images are scaled to
 the same in-game surface area, so they simply render sharper.
 
-Click **Back to the game's** to remove your override and restore the vanilla texture.
+Click **Revert to vanilla** to remove your override and restore the vanilla texture.
 
 ## Item icons
 
 Every inventory item has a small icon shown in menus and merchant lists. Open the item in **Tools > Items**, locate
-**Picture in lists** under **Looks**, and choose your image. If you give the item a
+**Inventory icon** under **Models & icon**, and choose your image. If you give the item a
 [custom 3D model](models.md#weapons-and-items), the editor renders a matching icon automatically.
 
 ## Live reimport

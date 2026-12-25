@@ -227,7 +227,7 @@ fn top_bar(s: &EditorState, k: &'static Kit, layer: &mut Vec<El>) -> El {
         bar = bar.menu(MenubarMenu::new(title, fill_menu(s, Menu::new(key), commands)));
     }
     let folder = &s.settings.mod_folder;
-    let into = if folder.is_empty() { "Choose a mod…".to_owned() } else { folder.clone() };
+    let into = if folder.is_empty() { "Select mod…".to_owned() } else { folder.clone() };
     let unsaved = s.unsaved();
     let save = if unsaved == 0 { "Saved".to_owned() } else { format!("Save {}", plural(unsaved, "change")) };
     row()
@@ -244,7 +244,7 @@ fn top_bar(s: &EditorState, k: &'static Kit, layer: &mut Vec<El>) -> El {
                 .variant(ButtonVariant::Ghost)
                 .control_size(ControlSize::Small)
                 .icon(&theme::PLAY)
-                .help(if s.map().is_some() { "Start the game in this map (F5)" } else { "Open a map first, then play it from here" })
+                .help(if s.map().is_some() { "Launch the game in this map (F5)" } else { "Open a map first to playtest it" })
                 .disabled(!Command::Play.enabled(s))
                 .on_press(|s: &mut EditorState, tx: &mut Tx| Command::Play.run(s, tx))
                 .build(k)
@@ -255,7 +255,7 @@ fn top_bar(s: &EditorState, k: &'static Kit, layer: &mut Vec<El>) -> El {
         .child(
             Button::new(into)
                 .control_size(ControlSize::Small)
-                .help("The mod folder your changes are saved into")
+                .help("Active mod folder for saving changes")
                 .disabled(!Command::ChooseMod.enabled(s))
                 .on_press(|s: &mut EditorState, tx: &mut Tx| Command::ChooseMod.run(s, tx))
                 .build(k)
@@ -266,7 +266,7 @@ fn top_bar(s: &EditorState, k: &'static Kit, layer: &mut Vec<El>) -> El {
                 .control_size(ControlSize::Small)
                 .variant(if unsaved == 0 { ButtonVariant::Ghost } else { ButtonVariant::Contrast })
                 .disabled(unsaved == 0)
-                .help("Save to the mod (Ctrl+S)")
+                .help("Save changes to active mod (Ctrl+S)")
                 .on_press(|s: &mut EditorState, tx: &mut Tx| Command::Save.run(s, tx))
                 .build(k)
                 .key("save"),
@@ -338,7 +338,7 @@ fn tab(k: &Kit, key: &str, icon: &'static rune::Icon, title: String, changed: bo
     let help = if doc.is_some() { key.to_owned() } else { title.clone() };
     let mut out = row()
         .key(format!("tab-{key}"))
-        .help(if changed { format!("{help}\nNot saved yet") } else { help })
+        .help(if changed { format!("{help}\nUnsaved changes") } else { help })
         .role("tab")
         .label(if changed { format!("{title}*") } else { title.clone() })
         .a11y_selected(active)
@@ -390,15 +390,15 @@ fn key_hint(k: &Kit, keys: &str, what: &str) -> El {
 /// The keys that help right now.
 fn key_hints(s: &EditorState) -> &'static [(&'static str, &'static str)] {
     if s.is_flying() {
-        &[("W A S D", "fly"), ("E Q", "up, down"), ("Shift", "faster")]
+        &[("W A S D", "fly"), ("E Q", "up / down"), ("Shift", "boost")]
     } else if s.tree_shown() {
-        &[("Drag", "slide"), ("Wheel", "closer"), ("Drag a dot", "lead a reply somewhere"), ("F", "go to the line")]
+        &[("Drag", "pan"), ("Wheel", "zoom"), ("Drag dot", "link reply"), ("F", "focus line")]
     } else if !s.editing_map() || s.mouse.transform.is_some() {
         &[]
     } else if s.scene.selection().is_empty() {
-        &[("Click", "select"), ("Middle button", "look around"), ("Wheel", "closer"), ("Right button + W A S D", "fly")]
+        &[("Click", "select"), ("Middle drag", "orbit"), ("Wheel", "zoom"), ("Right drag + W A S D", "fly")]
     } else {
-        &[("G", "move"), ("R", "rotate"), ("End", "to the floor"), ("Shift+D", "duplicate"), ("X", "delete"), ("F", "go to it")]
+        &[("G", "move"), ("R", "rotate"), ("End", "drop to floor"), ("Shift+D", "duplicate"), ("X", "delete"), ("F", "focus")]
     }
 }
 
@@ -411,7 +411,7 @@ fn status_bar(s: &EditorState, k: &'static Kit) -> El {
         let name = s.shown_map_name(map.stem());
         bar = bar.child(muted(k, name).shrink().truncate()).child(muted(k, map.stem().to_owned()).color(k.c.text_faint));
         if map.blse_patches_applied > 0 {
-            bar = bar.child(muted(k, "with your mods' changes"));
+            bar = bar.child(muted(k, "patched by mods"));
         }
     }
     bar = bar.child(el().grow(1.0));
@@ -428,13 +428,13 @@ fn status_bar(s: &EditorState, k: &'static Kit) -> El {
             [one] => {
                 if let Some(e) = s.scene.get(*one) {
                     let p = s.scene.pivot(e);
-                    bar = bar.child(muted(k, format!("x {:.0}  y {:.0}  z {:.0}", p.x, p.y, p.z)).help("Where it is in the map"));
+                    bar = bar.child(muted(k, format!("x {:.0}  y {:.0}  z {:.0}", p.x, p.y, p.z)).help("World coordinates"));
                 }
             }
             many => bar = bar.child(muted(k, format!("{} selected", many.len()))),
         }
         if s.viewport.snap {
-            bar = bar.child(muted(k, format!("Snapping to {}", s.viewport.grid)));
+            bar = bar.child(muted(k, format!("Grid: {}", s.viewport.grid)));
         }
     }
     bar

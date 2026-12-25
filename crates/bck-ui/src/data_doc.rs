@@ -185,13 +185,13 @@ impl DataDoc {
         let mut report = save_data(vfs, &self.path, &mut self.file, folder)?;
         if self.quests.is_some() {
             save_rewards(vfs, self.file.nodes(), folder)?;
-            report.notes.push("The game reads quests when it starts: if it is running, start it again.".into());
+            report.notes.push("Quests are loaded on startup; restart the game if it is running.".into());
         }
         if self.outfits.is_some() {
-            report.notes.push("The game reads the clans when it starts: if it is running, start it again.".into());
+            report.notes.push("Clan outfits are loaded on startup; restart the game if it is running.".into());
         }
         if self.stats.is_some() {
-            report.notes.push("The game reads stats when it starts: if it is running, start it again.".into());
+            report.notes.push("NPC stats are loaded on startup; restart the game if it is running.".into());
         }
 
         self.saved_at = self.undo.len();
@@ -355,7 +355,7 @@ impl DataDoc {
     fn add(&mut self, block: bool) {
         let name = self.new_name.text.trim().to_owned();
         if name.is_empty() || name.contains(['"', '{', '}']) || name.starts_with(['+', '-', '@']) {
-            self.problem = Some("Type a name for the new entry first; it cannot start with + - or @.".into());
+            self.problem = Some("Enter a valid key name (cannot contain quotes/braces or start with +, -, or @).".into());
             return;
         }
         let new = if block { Node::block(name, Vec::new()) } else { Node::text(name, "") };
@@ -426,9 +426,9 @@ pub fn merchants(nodes: &[Node], item: &str) -> Vec<(Place, String, bool)> {
 /// Why a new merchant cannot have this name, if so.
 pub fn merchant_problem(merchants: &[(Place, String, bool)], name: &str) -> Option<String> {
     if name.is_empty() || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b)) {
-        return Some("The name of a character in a map: a-z, 0-9, _ and -.".into());
+        return Some("Use an NPC targetname (a-z, 0-9, _, -).".into());
     }
-    merchants.iter().any(|m| m.1.eq_ignore_ascii_case(name)).then(|| format!("There is a merchant {name} already."))
+    merchants.iter().any(|m| m.1.eq_ignore_ascii_case(name)).then(|| format!("Merchant '{name}' already exists."))
 }
 
 fn goods(item: &str) -> Node {
@@ -445,7 +445,7 @@ impl EditorState {
         let found = open.map_or_else(|| bck_project::load_data(&self.vfs, VENDORS).map(|f| merchants(f.nodes(), item)), Ok);
         match found {
             Ok(merchants) => self.dialog = Some(Dialog::Sell { item: item.to_owned(), merchants, new: TextEdit::default() }),
-            Err(e) => self.tell(Tone::Bad, "Cannot read the merchants", e),
+            Err(e) => self.tell(Tone::Bad, "Could not load merchants", e),
         }
     }
 
@@ -471,7 +471,7 @@ impl EditorState {
         if let Some(pane) = &mut doc.shops {
             pane.as_entries = false;
         }
-        self.tell(Tone::Good, format!("{item} is among the goods now"), "Save to put it into your mod. The price is item_worth in the item's own file.");
+        self.tell(Tone::Good, format!("Added {item} to merchant"), "Save to apply to your mod. Pricing is set by item_worth on the item itself.");
     }
 }
 
@@ -567,18 +567,18 @@ pub fn entries_view(doc: &DataDoc, k: &'static Kit) -> El {
         .gap(12.0)
         .center_y()
         .child(el().w(320.0).shrink().min_w(140.0).child(search))
-        .child(theme::chip(k, "Open all", false, with_front(|d| {
+        .child(theme::chip(k, "Expand all", false, with_front(|d| {
             let mut all = Vec::new();
             blocks(d.file.nodes(), &mut Vec::new(), &mut all);
             d.open = all.into_iter().collect();
             d.refresh();
         })))
-        .child(theme::chip(k, "Close all", false, with_front(|d| {
+        .child(theme::chip(k, "Collapse all", false, with_front(|d| {
             d.open.retain(|p| p.is_empty());
             d.refresh();
         })));
     let body = if doc.rows.is_empty() {
-        theme::empty(k, "Nothing found", "No name or value has all these words.")
+        theme::empty(k, "No matches", "No keys or values match your filter.")
     } else {
         let keys: Vec<String> = doc.rows.iter().map(|p| format!("{p:?}")).collect();
         let rows = col().key("data-rows").w_full().px(8.0).pb(8.0).growth(GrowthSpec::default()).virtual_selected_row(doc.reveal.as_deref()).reveal_selected(true).virtual_rows(
@@ -650,7 +650,7 @@ fn entry_row(doc: &DataDoc, place: &Place, k: &'static Kit) -> El {
 /// The right panel: the chosen block's values as a form, or the chosen value.
 fn entry_view(doc: &DataDoc, k: &'static Kit) -> El {
     let Some(node) = doc.node(&doc.selected) else {
-        return col().child(heading(k, "Nothing selected")).child(hint(k, "Click an entry to change it."));
+        return col().child(heading(k, "Nothing selected")).child(hint(k, "Select an entry to edit it."));
     };
     let above = (1..doc.selected.len()).filter_map(|n| doc.node(&doc.selected[..n]));
     let way: Vec<&str> = above.map(|n| block_title(n).unwrap_or(&n.key)).collect();
@@ -664,7 +664,7 @@ fn entry_view(doc: &DataDoc, k: &'static Kit) -> El {
         .center_y()
         .gap(4.0)
         .child(col().grow(1.0).min_w(0.0).child(heading(k, title)).child(muted(k, about).truncate()))
-        .child(icon_button(k, "data-copy", &glyphs::COPY, "Add a copy of this", with_front(DataDoc::duplicate)))
+        .child(icon_button(k, "data-copy", &glyphs::COPY, "Duplicate entry", with_front(DataDoc::duplicate)))
         .child(icon_button(k, "data-remove", &theme::TRASH, "Remove", with_front(DataDoc::remove)));
     let mut body = col().child(head).child(line(k));
     for (i, (place, edit)) in doc.fields.iter().enumerate() {
@@ -689,7 +689,7 @@ fn entry_view(doc: &DataDoc, k: &'static Kit) -> El {
     }
     let values = node.children().iter().filter(|n| !n.is_block()).count();
     if values > FORM {
-        body = body.child(hint(k, format!("{} more values: pick them in the list.", values - FORM)));
+        body = body.child(hint(k, format!("{} more values (select them in the tree).", values - FORM)));
     }
     if let Some(problem) = &doc.problem {
         body = body.child(text(problem.clone()).font(k.ty.small).color(k.c.danger.fg).wrap_anywhere());

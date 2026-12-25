@@ -9,12 +9,12 @@ use crate::dialogs::{button, close};
 use crate::state::Tone;
 use crate::theme::{hint, line, muted};
 
-const LABEL: &str = "Work with the mods in Bloodlines Mod Organizer";
+const LABEL: &str = "Use Bloodlines Mod Organizer integration";
 
 /// The mods are other ones now, so everything is read again.
 fn change(s: &mut EditorState, change: impl FnOnce(&mut EditorState)) {
     if s.unsaved() > 0 {
-        s.tell(Tone::Info, "Save first", "The game's files have to be read again for this, and you have unsaved changes.");
+        s.tell(Tone::Info, "Save changes first", "Switching mod organizer integration requires reloading game files.");
         return;
     }
     change(s);
@@ -23,31 +23,31 @@ fn change(s: &mut EditorState, change: impl FnOnce(&mut EditorState)) {
 }
 
 fn choose_program(tx: &mut Tx) {
-    let options = FileDialogOptions { title: format!("Choose {ORGANIZER_PROGRAM}"), ..Default::default() };
+    let options = FileDialogOptions { title: format!("Locate {ORGANIZER_PROGRAM}"), ..Default::default() };
     tx.open_file(options, |s: &mut EditorState, answer, _| match answer {
         Ok(Some(file)) if file.file_name().is_some_and(|n| n.eq_ignore_ascii_case(ORGANIZER_PROGRAM)) => change(s, |s| {
             s.settings.organizer = Some(file);
             s.settings.organizer_off = false;
         }),
-        Ok(Some(_)) => s.tell(Tone::Bad, "That is another program", format!("Choose {ORGANIZER_PROGRAM}.")),
+        Ok(Some(_)) => s.tell(Tone::Bad, "Wrong executable", format!("Please select {ORGANIZER_PROGRAM}.")),
         Ok(None) => {}
-        Err(e) => s.tell(Tone::Bad, "The file window did not open", e.to_string()),
+        Err(e) => s.tell(Tone::Bad, "Could not open file picker", e.to_string()),
     });
 }
 
 pub fn view(s: &EditorState, k: &'static Kit, layer: &mut Vec<El>) {
     let found = s.organizer();
     let state = match &found {
-        _ if s.settings.organizer_off => "Switched off".to_owned(),
-        Some(o) => format!("Profile {}", o.profile),
+        _ if s.settings.organizer_off => "Disabled".to_owned(),
+        Some(o) => format!("Profile: {}", o.profile),
         None => "Not found".to_owned(),
     };
     let about = match &found {
-        _ if s.settings.organizer_off => "The editor only sees mods in the game's own folder.",
-        Some(_) if started_from_it() => "The editor was started from it and sees the game as the game does.",
-        Some(o) if o.program.is_none() => "The mods were found, but not the program. Play this map (F5) needs it: choose it below.",
-        Some(_) => "The editor sees your mods, saves into them, and Play this map (F5) starts the game from there. New mods are made there too, switched on.",
-        None => "No Bloodlines Mod Organizer that looks after this game was found. If you have one, open it once or choose its program below.",
+        _ if s.settings.organizer_off => "Reading mods directly from the game directory.",
+        Some(_) if started_from_it() => "Launched from Bloodlines Mod Organizer with active virtual filesystem.",
+        Some(o) if o.program.is_none() => "Mods detected, but the organizer executable was not found. Locate it below to enable Play map (F5).",
+        Some(_) => "Mods are read, created, saved, and launched through Bloodlines Mod Organizer.",
+        None => "No Bloodlines Mod Organizer instance found for this game folder. Launch BMO once or locate its executable below.",
     };
     let switch = row()
         .w_full()
@@ -65,14 +65,14 @@ pub fn view(s: &EditorState, k: &'static Kit, layer: &mut Vec<El>) {
         .child(muted(k, state));
     let place = match found.and_then(|o| o.program).or_else(|| s.settings.organizer.clone()) {
         Some(p) => p.display().to_string(),
-        None => format!("{ORGANIZER_PROGRAM} is not known"),
+        None => format!("{ORGANIZER_PROGRAM} not located"),
     };
     let program = row()
         .w_full()
         .gap(12.0)
         .center_y()
         .child(el().grow(1.0).min_w(0.0).child(muted(k, place).truncate()))
-        .child(button(k, "Choose program\u{2026}", ButtonVariant::Neutral, false, |_, tx| choose_program(tx)));
+        .child(button(k, "Browse\u{2026}", ButtonVariant::Neutral, false, |_, tx| choose_program(tx)));
     rune_kit::Dialog::new("organizer", "Mod Organizer")
         .open(true)
         .on_close(close)

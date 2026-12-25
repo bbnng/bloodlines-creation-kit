@@ -73,45 +73,45 @@ const fn p(id: &'static str, label: &'static str, help: &'static str, code: &'st
 }
 
 pub static ACTIONS: &[Phrase] = &[
-    p("shop", "Open their shop", "Give the reply a next line, and the talk goes on there when the shop closes. What they sell: Tools > Merchants.", &["npc.StartBarter(max(G.Story_State, 0), 0)", "npc.StartBarter($*)"], &[]),
-    p("give", "Give an item", "The player gets it.", &["pc.GiveItem($0)"], &[(Slot::Item, "")]),
-    p("take", "Take an item", "The player loses it.", &["pc.RemoveItem($0)"], &[(Slot::Item, "")]),
-    p("ammo", "Give ammunition", "For a weapon the player already has, so many rounds.", &["pc.GiveAmmo($0, $1)"], &[(Slot::Item, ""), (Slot::Number, "10")]),
-    p("pay", "Give money", "The player gets so many dollars.", &["pc.MoneyAdd($0)"], &[(Slot::Number, "50")]),
-    p("charge", "Take money", "The player pays so many dollars.", &["pc.MoneyRemove($0)"], &[(Slot::Number, "50")]),
-    p("quest", "Move a quest on", "To this stage. The first one puts the quest into the journal.", &["pc.SetQuest($0, $1)"], &[(Slot::Quest, ""), (Slot::Stage, "1")]),
-    p("reward", "Give experience", "As much as this line of the experience table says.", &["pc.AwardExperience($0)"], &[(Slot::Reward, "")]),
-    p("remember", "Remember", "A note that stays in the saved game, under a name of your own. Before it is set, it is 0.", &["G.$0 = $1"], &[(Slot::Memory, ""), (Slot::Number, "1")]),
-    p("count", "Count up", "Adds to a remembered number.", &["G.$0 = G.$0 + $1"], &[(Slot::Memory, ""), (Slot::Number, "1")]),
-    p("countdown", "Count down", "Takes away from a remembered number.", &["G.$0 = G.$0 - $1"], &[(Slot::Memory, ""), (Slot::Number, "1")]),
-    p("mood", "Change their mood", "It stays after the talk, until something changes it.", &["npc.SetDisposition($0, $1)"], &[(Slot::Mood, "Neutral"), (Slot::Strength, "1")]),
-    p("attack", "They attack the player", "", &["npc.SetRelationship(\"player D_HT 5\")"], &[]),
-    p("flee", "They are afraid of the player", "", &["npc.SetRelationship(\"player D_FR 5\")"], &[]),
-    p("trigger", "Set off a map object", "A logic_relay in the map, by its name. Its connections do the rest.", &["FindEntityByName($0).Trigger()", "__main__.FindEntityByName($0).Trigger()", "Find($0).Trigger()"], &[(Slot::Object, "")]),
-    p("humanity", "Change Humanity", "1 is one more, -1 one less. Toreador get twice as much of both.", &["pc.HumanityAdd($0)"], &[(Slot::Number, "1")]),
-    p("masquerade", "Masquerade violations", "1 is one more, -1 takes one back.", &["pc.ChangeMasqueradeLevel($0)"], &[(Slot::Number, "1")]),
-    p("blood", "The player loses blood", "So many blood points.", &["pc.Bloodloss($0)"], &[(Slot::Number, "1")]),
-    p("feed", "The player feeds on them", "", &["pc.SeductiveFeed(npc)"], &[]),
+    p("shop", "Open shop", "Set a next line on this reply to continue the dialogue after the shop closes. Edit stock in Tools > Merchants.", &["npc.StartBarter(max(G.Story_State, 0), 0)", "npc.StartBarter($*)"], &[]),
+    p("give", "Give item", "Add an item to the player's inventory.", &["pc.GiveItem($0)"], &[(Slot::Item, "")]),
+    p("take", "Remove item", "Remove an item from the player's inventory.", &["pc.RemoveItem($0)"], &[(Slot::Item, "")]),
+    p("ammo", "Give ammo", "Give rounds for a weapon the player already owns.", &["pc.GiveAmmo($0, $1)"], &[(Slot::Item, ""), (Slot::Number, "10")]),
+    p("pay", "Give money", "Add dollars to the player's wallet.", &["pc.MoneyAdd($0)"], &[(Slot::Number, "50")]),
+    p("charge", "Take money", "Deduct dollars from the player's wallet.", &["pc.MoneyRemove($0)"], &[(Slot::Number, "50")]),
+    p("quest", "Set quest stage", "Advance or update a quest stage. Stage 1 adds the quest to the journal.", &["pc.SetQuest($0, $1)"], &[(Slot::Quest, ""), (Slot::Stage, "1")]),
+    p("reward", "Award XP", "Grant experience points from an entry in experience_table.txt.", &["pc.AwardExperience($0)"], &[(Slot::Reward, "")]),
+    p("remember", "Set variable", "Store a numeric value on G.<name> (saved with the game; defaults to 0).", &["G.$0 = $1"], &[(Slot::Memory, ""), (Slot::Number, "1")]),
+    p("count", "Increment variable", "Add to a G.<name> variable.", &["G.$0 = G.$0 + $1"], &[(Slot::Memory, ""), (Slot::Number, "1")]),
+    p("countdown", "Decrement variable", "Subtract from a G.<name> variable.", &["G.$0 = G.$0 - $1"], &[(Slot::Memory, ""), (Slot::Number, "1")]),
+    p("mood", "Set mood", "Change the NPC's disposition; persists after the dialogue ends.", &["npc.SetDisposition($0, $1)"], &[(Slot::Mood, "Neutral"), (Slot::Strength, "1")]),
+    p("attack", "Make hostile", "", &["npc.SetRelationship(\"player D_HT 5\")"], &[]),
+    p("flee", "Make flee", "", &["npc.SetRelationship(\"player D_FR 5\")"], &[]),
+    p("trigger", "Trigger entity", "Trigger a logic_relay in the map by targetname.", &["FindEntityByName($0).Trigger()", "__main__.FindEntityByName($0).Trigger()", "Find($0).Trigger()"], &[(Slot::Object, "")]),
+    p("humanity", "Adjust Humanity", "Positive adds Humanity, negative subtracts it (doubled for Toreador).", &["pc.HumanityAdd($0)"], &[(Slot::Number, "1")]),
+    p("masquerade", "Adjust Masquerade", "Positive adds a Masquerade violation, negative removes one.", &["pc.ChangeMasqueradeLevel($0)"], &[(Slot::Number, "1")]),
+    p("blood", "Remove blood", "Subtract blood points from the player.", &["pc.Bloodloss($0)"], &[(Slot::Number, "1")]),
+    p("feed", "Feed on NPC", "", &["pc.SeductiveFeed(npc)"], &[]),
 ];
 
 pub static CONDITIONS: &[Phrase] = &[
     p("feat", "Skill", "", &["pc.CalcFeat($0) $1 $2"], &[(Slot::Feat, "Persuasion"), (Slot::Compare, ">="), (Slot::Number, "3")]),
-    p("skill", "Skill", "Only one per reply. Disciplines need enough blood too.", &[], &[(Slot::Skill, "Persuasion"), (Slot::Reach, ""), (Slot::Number, "3")]),
-    p("has", "Has the item", "", &["pc.HasItem($0)"], &[(Slot::Item, "")]),
-    p("lacks", "Does not have the item", "", &["not pc.HasItem($0)"], &[(Slot::Item, "")]),
-    p("money", "Has at least so much money", "", &["pc.CurrentMoney() >= $0"], &[(Slot::Number, "50")]),
-    p("quest", "Quest", "The stage the quest is in. 0: not begun.", &["pc.GetQuestState($0) $1 $2"], &[(Slot::Quest, ""), (Slot::Compare, "=="), (Slot::Stage, "1")]),
-    p("clan", "Is of the clan", "", &["IsClan(pc, $0)"], &[(Slot::Clan, "Malkavian")]),
-    p("noclan", "Is not of the clan", "", &["not IsClan(pc, $0)"], &[(Slot::Clan, "Nosferatu")]),
+    p("skill", "Skill", "Only one skill check per reply. Disciplines also require enough blood.", &[], &[(Slot::Skill, "Persuasion"), (Slot::Reach, ""), (Slot::Number, "3")]),
+    p("has", "Has item", "", &["pc.HasItem($0)"], &[(Slot::Item, "")]),
+    p("lacks", "Missing item", "", &["not pc.HasItem($0)"], &[(Slot::Item, "")]),
+    p("money", "Has money", "", &["pc.CurrentMoney() >= $0"], &[(Slot::Number, "50")]),
+    p("quest", "Quest stage", "Current stage of the quest (0 = not started).", &["pc.GetQuestState($0) $1 $2"], &[(Slot::Quest, ""), (Slot::Compare, "=="), (Slot::Stage, "1")]),
+    p("clan", "Is clan", "", &["IsClan(pc, $0)"], &[(Slot::Clan, "Malkavian")]),
+    p("noclan", "Not clan", "", &["not IsClan(pc, $0)"], &[(Slot::Clan, "Nosferatu")]),
     p("level", "Humanity", "", &["pc.humanity $0 $1"], &[(Slot::Compare, ">="), (Slot::Number, "5")]),
-    p("remembered", "Remembered", "A note an action set with \"Remember\". Before that it is 0.", &["G.$0 $1 $2"], &[(Slot::Memory, ""), (Slot::Compare, "=="), (Slot::Number, "1")]),
-    p("first", "They talk for the first time", "", &["npc.times_talked == 1"], &[]),
-    p("again", "They have talked before", "", &["npc.times_talked > 1"], &[]),
-    p("man", "The player is a man", "", &["IsMale(pc)", "pc.IsMale()"], &[]),
-    p("woman", "The player is a woman", "", &["not IsMale(pc)", "not pc.IsMale()"], &[]),
-    p("turn", "Only one of several", "Number them: 1 of 3, 2 of 3, 3 of 3. The game picks one of them.", &["OneOfSet($0, $1)"], &[(Slot::Number, "1"), (Slot::Number, "2")]),
-    p("dead", "This character is dead", "By the name in the map.", &["IsDead($0)"], &[(Slot::Object, "")]),
-    p("alive", "This character is alive", "By the name in the map.", &["not IsDead($0)"], &[(Slot::Object, "")]),
+    p("remembered", "Variable", "Check a G.<name> variable set by an action (defaults to 0).", &["G.$0 $1 $2"], &[(Slot::Memory, ""), (Slot::Compare, "=="), (Slot::Number, "1")]),
+    p("first", "First time talking", "", &["npc.times_talked == 1"], &[]),
+    p("again", "Talked before", "", &["npc.times_talked > 1"], &[]),
+    p("man", "Player is male", "", &["IsMale(pc)", "pc.IsMale()"], &[]),
+    p("woman", "Player is female", "", &["not IsMale(pc)", "not pc.IsMale()"], &[]),
+    p("turn", "Random choice (OneOfSet)", "Number variants 1 of 3, 2 of 3, 3 of 3; the game picks one at random.", &["OneOfSet($0, $1)"], &[(Slot::Number, "1"), (Slot::Number, "2")]),
+    p("dead", "NPC is dead", "By targetname in the map.", &["IsDead($0)"], &[(Slot::Object, "")]),
+    p("alive", "NPC is alive", "By targetname in the map.", &["not IsDead($0)"], &[(Slot::Object, "")]),
 ];
 
 pub const COMPARE: [(&str, &str); 6] = [("==", "is"), ("!=", "is not"), (">=", "at least"), ("<=", "at most"), (">", "more than"), ("<", "less than")];
@@ -455,7 +455,7 @@ pub fn lost(condition: &str) -> Option<&'static str> {
     let cut_at = |c: char| cut(condition, |t, _| usize::from(t.starts_with(c)));
     let parts = [cut_at('|'), cut_at('&')].into_iter().find(|p| p.len() > 1)?;
     let skills = parts.iter().filter(|p| read_skill(p).is_some()).count();
-    (parts.len() > 2 || skills != 1).then_some("the game reads one skill check and one other part, joined by & or |, and forgets the rest; join other parts with \"and\"")
+    (parts.len() > 2 || skills != 1).then_some("the engine only reads one skill check and one Python expression separated by & or |; combine multiple Python checks with \"and\"")
 }
 
 // -------------------------------------------------------------------------------------- mood

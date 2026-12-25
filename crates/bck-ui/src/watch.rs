@@ -112,8 +112,8 @@ impl EditorState {
         for (name, what) in news {
             match what {
                 News::None => {}
-                News::Taken => self.tell(Tone::Info, format!("{name} is up to date again"), "Another program changed the file."),
-                News::Clash => self.tell(Tone::Bad, format!("Another program changed {name}"), "You have changes in it too. Saving puts yours in place of the others."),
+                News::Taken => self.tell(Tone::Info, format!("Reloaded {name}"), "Updated from disk after external modification."),
+                News::Clash => self.tell(Tone::Bad, format!("{name} modified externally"), "You have unsaved changes here too. Saving will overwrite the external changes."),
             }
         }
     }

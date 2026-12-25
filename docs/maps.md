@@ -42,7 +42,7 @@ For scale reference, 1 unit is roughly 1 inch (2.5 cm), and a standard human NPC
 ## Placing objects
 
 - **NPCs:** Press <kbd>Shift</kbd>+<kbd>C</kbd>. See [Characters](characters.md).
-- **Items:** Open the item in **Tools > Items** and click **Put into the map**.
+- **Items:** Open the item in **Tools > Items** and click **Place in map**.
 - **Props and furniture:** Switch to the **Files** tab on the left, filter by **Models**, search for a prop (e.g.
   `chair`), select it, and click **Place in map** on the right.
 - **All other entities:** Press <kbd>Shift</kbd>+<kbd>A</kbd> to browse every entity class with descriptions.
@@ -63,27 +63,27 @@ Select an entity and click **+** next to **Connections** in the right-hand panel
 
 | Field | Purpose |
 |---|---|
-| **When** | The event on this entity that fires the connection (opened, killed, picked up, etc.). Click for a list. |
-| **Only if** | Optional condition, such as requiring a specific item or quest stage. |
-| **Tell this object** | The `targetname` of the entity to trigger. |
-| **To do this** | The input to send to that entity (Open, Lock, PlaySound, Kill, etc.). Click for a list. |
-| **After seconds** | Delay before firing (`0` for immediate). |
-| **What else happens** | Side effects not tied to a target entity, such as advancing a quest, giving money, or removing an item. |
-| **Only the first time** | Fire once, then never trigger again. |
+| **Output event** | The event on this entity that fires the connection (opened, killed, picked up, etc.). Click for a list. |
+| **Conditions** | Optional condition, such as requiring a specific item or quest stage. |
+| **Target entity** | The `targetname` of the entity to trigger. |
+| **Target input** | The input to send to that entity (Open, Lock, PlaySound, Kill, etc.). Click for a list. |
+| **Delay (sec)** | Delay before firing (`0` for immediate). |
+| **Additional actions** | Side effects not tied to a target entity, such as advancing a quest, giving money, or removing an item. |
+| **Fire once only** | Fire once, then never trigger again. |
 
-You need either a target entity or an entry under **What else happens** (or both).
+You need either a target entity or an entry under **Additional actions** (or both).
 
 Common examples:
 
-| Goal | Trigger (**When**) | Action |
+| Goal | Trigger (**Output event**) | Action |
 |---|---|---|
-| Open a door when a guard dies | Guard: **When it dies** | Tell the door to **Open** |
-| Play a sound when entering a room | Trigger volume: **When someone walks in** | Tell the sound to **PlaySound** |
-| Advance a quest when picking up a note | Note item: **When the player picks it up** | What else happens: **Move a quest on** |
+| Open a door when a guard dies | Guard: **When killed** | Target the door with **Open** |
+| Play a sound when entering a room | Trigger volume: **When entered** | Target the sound with **PlaySound** |
+| Advance a quest when picking up a note | Note item: **When picked up** | Additional actions: **Set quest stage** |
 
 Before other entities can target an object, give it a **Name** at the top of the inspector.
 
-The **Set off by** list shows every entity that currently sends a connection to the selected object. Click any entry to
+The **Triggered by** list shows every entity that currently sends a connection to the selected object. Click any entry to
 jump straight to it.
 
 ### Triggers
@@ -103,12 +103,12 @@ rate.
 ## Dormant and hidden entities
 
 Many NPCs and props exist in a map from the start but remain hidden until a story trigger enables them, which is why you
-may see overlapping NPCs or late-game enemies in the viewport. Check **Hidden at first** in the inspector to see whether
+may see overlapping NPCs or late-game enemies in the viewport. Check **Start hidden** in the inspector to see whether
 an entity starts disabled.
 
 ## Validating and resetting
 
 Run **Tools > Check map** (<kbd>Ctrl</kbd>+<kbd>K</kbd>) to scan for broken target names, invalid inputs, and missing
-assets. Vanilla maps have some pre-existing warnings, so click **From mods** to filter down to your own edits.
+assets. Vanilla maps have some pre-existing warnings, so click **Mod only** to filter down to your own edits.
 
-To revert any vanilla entity to its original state, right-click it and select **Back to the game's version**.
+To revert any vanilla entity to its original state, right-click it and select **Revert to vanilla**.

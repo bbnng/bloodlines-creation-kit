@@ -21,7 +21,7 @@ pub enum SheetKind {
 impl SheetKind {
     pub fn label(self) -> &'static str {
         match self {
-            Self::Person => "People",
+            Self::Person => "Humans",
             Self::Vampire => "Vampires",
             Self::Creature => "Creatures",
         }
@@ -216,12 +216,12 @@ impl Part {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Body => "Body",
-            Self::Combat => "Fighting",
-            Self::Mind => "Mind and manner",
-            Self::Skills => "Other skills",
-            Self::Nature => "What they are",
-            Self::Harm => "How much of the harm they take",
+            Self::Body => "Physical",
+            Self::Combat => "Combat",
+            Self::Mind => "Mental & Social",
+            Self::Skills => "Skills",
+            Self::Nature => "Flags",
+            Self::Harm => "Damage multipliers",
             Self::Powers => "Disciplines",
         }
     }
@@ -258,27 +258,27 @@ const fn harm(id: &'static str, key: &'static str, label: &'static str, help: &'
 }
 
 const fn power(id: &'static str, key: &'static str) -> Field {
-    Field { id, block: "Disciplines", key, part: Part::Powers, label: key, help: "Its level, from 0 to 5", amount: Amount::Whole(5), usual: "0" }
+    Field { id, block: "Disciplines", key, part: Part::Powers, label: key, help: "Discipline level (0-5)", amount: Amount::Whole(5), usual: "0" }
 }
 
 pub static FIELDS: [Field; 45] = [
-    Field { amount: Amount::Whole(99_999), ..attribute("health", "Max_Health", Part::Body, "Health", "100", "A passer-by has 20 to 50, a thug 60, a guard 100, bosses 200 to 1400") },
-    attribute("protection", "Armor_Rating", Part::Body, "Protection", "0", "Soaks blunt and lethal harm, as armor does. Thugs have 0, police 2, the best 5"),
-    attribute("strength", "Strength", Part::Body, "Strength", "1", "Counts for blows: fists and melee weapons"),
+    Field { amount: Amount::Whole(99_999), ..attribute("health", "Max_Health", Part::Body, "Health", "100", "Typical values: civilians 20-50, thugs 60, guards 100, bosses 200-1400") },
+    attribute("protection", "Armor_Rating", Part::Body, "Armor", "0", "Soaks bashing and lethal damage (thugs 0, police 2, top armor 5)"),
+    attribute("strength", "Strength", Part::Body, "Strength", "1", "Adds to unarmed and melee damage"),
     attribute("dexterity", "Dexterity", Part::Body, "Dexterity", "1", ""),
-    attribute("stamina", "Stamina", Part::Body, "Stamina", "1", "Soaks blunt harm"),
-    Field { amount: Amount::Whole(99_999), ..attribute("blood", "BloodPool", Part::Body, "Blood", "10", "How much there is to drink") },
-    ability("brawl", "Brawl", Part::Combat, "Brawl", "Fists and claws. Strength counts too"),
-    ability("melee", "Melee", Part::Combat, "Melee", "Knives, bats and swords. Strength counts too"),
-    ability("firearms", "Firearms", Part::Combat, "Firearms", "Guns. Perception counts too"),
-    ability("dodge", "Dodge", Part::Combat, "Dodge", "Warding off blows. Wits counts too"),
-    attribute("perception", "Perception", Part::Mind, "Perception", "1", "Counts for shooting"),
+    attribute("stamina", "Stamina", Part::Body, "Stamina", "1", "Soaks bashing damage"),
+    Field { amount: Amount::Whole(99_999), ..attribute("blood", "BloodPool", Part::Body, "Blood pool", "10", "Blood available when fed on") },
+    ability("brawl", "Brawl", Part::Combat, "Brawl", "Unarmed combat (combined with Strength)"),
+    ability("melee", "Melee", Part::Combat, "Melee", "Melee weapons (combined with Strength)"),
+    ability("firearms", "Firearms", Part::Combat, "Firearms", "Ranged weapons (combined with Perception)"),
+    ability("dodge", "Dodge", Part::Combat, "Dodge", "Defense rating (combined with Wits)"),
+    attribute("perception", "Perception", Part::Mind, "Perception", "1", "Adds to ranged attack rating"),
     attribute("intelligence", "Intelligence", Part::Mind, "Intelligence", "1", ""),
-    attribute("wits", "Wits", Part::Mind, "Wits", "1", "Counts for warding off blows"),
+    attribute("wits", "Wits", Part::Mind, "Wits", "1", "Adds to defense rating"),
     attribute("charisma", "Charisma", Part::Mind, "Charisma", "1", ""),
     attribute("manipulation", "Manipulation", Part::Mind, "Manipulation", "1", ""),
     attribute("appearance", "Appearance", Part::Mind, "Appearance", "1", ""),
-    Field { amount: Amount::Whole(999), ..attribute("faith", "FaithPoints", Part::Mind, "Faith", "0", "What hunters use for their powers") },
+    Field { amount: Amount::Whole(999), ..attribute("faith", "FaithPoints", Part::Mind, "Faith", "0", "Resource pool used by Hunter powers") },
     ability("security", "Security", Part::Skills, "Security", ""),
     ability("stealth", "Stealth", Part::Skills, "Stealth", ""),
     ability("computer", "Computer", Part::Skills, "Computer", ""),
@@ -286,17 +286,17 @@ pub static FIELDS: [Field; 45] = [
     ability("investigation", "Investigation", Part::Skills, "Investigation", ""),
     ability("intimidation", "Intimidation", Part::Skills, "Intimidation", ""),
     ability("subterfuge", "Subterfuge", Part::Skills, "Subterfuge", ""),
-    nature("vampire", "Kindred", "A vampire", "Takes half of blunt harm"),
-    nature("supernatural", "Supernatural", "Not of this world", "Vampires and creatures are; people are not"),
-    nature("no_feeding", "NoBiting", "Cannot be fed on", "The player cannot drink from them"),
-    nature("sees_hidden", "HasTrueSight", "Sees through Obfuscate", ""),
-    nature("innocent", "AlwaysInnocent", "Always innocent", "Killing them costs the player Humanity"),
-    nature("guilty", "NeverInnocent", "Never innocent", "Killing them costs the player no Humanity"),
-    nature("stands_firm", "Disallow_Knockbacks", "Cannot be knocked down", ""),
-    harm("blunt", "DamageFilterBashing", "Blunt", "1 is all of it, 0.5 half, 0 nothing: fists, bats"),
-    harm("lethal", "DamageFilterLethal", "Lethal", "1 is all of it, 0.5 half, 0 nothing: blades and bullets"),
-    harm("aggravated", "DamageFilterAggravated", "Aggravated", "1 is all of it, 0.5 half, 0 nothing: claws, sunlight"),
-    harm("fire", "DamageFilterFlame", "Fire", "1 is all of it, 0.5 half, 0 nothing. Usually as much as of aggravated harm"),
+    nature("vampire", "Kindred", "Vampire (Kindred)", "Halves incoming bashing damage by default"),
+    nature("supernatural", "Supernatural", "Supernatural", "Set for vampires and supernatural creatures"),
+    nature("no_feeding", "NoBiting", "Unfeedable", "Prevents the player from feeding on this NPC"),
+    nature("sees_hidden", "HasTrueSight", "True Sight", "Can see through Obfuscate"),
+    nature("innocent", "AlwaysInnocent", "Always innocent", "Killing this NPC costs Humanity"),
+    nature("guilty", "NeverInnocent", "Never innocent", "Killing this NPC never costs Humanity"),
+    nature("stands_firm", "Disallow_Knockbacks", "Immune to knockback", ""),
+    harm("blunt", "DamageFilterBashing", "Bashing", "Damage multiplier (1 = full, 0.5 = half, 0 = immune) for blunt attacks"),
+    harm("lethal", "DamageFilterLethal", "Lethal", "Damage multiplier (1 = full, 0.5 = half, 0 = immune) for blades and firearms"),
+    harm("aggravated", "DamageFilterAggravated", "Aggravated", "Damage multiplier (1 = full, 0.5 = half, 0 = immune) for claws and sunlight"),
+    harm("fire", "DamageFilterFlame", "Fire", "Damage multiplier for fire (defaults to Aggravated multiplier)"),
     power("animalism", "Animalism"),
     power("auspex", "Auspex"),
     power("celerity", "Celerity"),
@@ -320,9 +320,9 @@ impl Field {
         let value = value.trim();
         match self.amount {
             _ if value.is_empty() => None,
-            Amount::Whole(most) => value.parse::<u32>().map_or(true, |v| v > most).then(|| format!("A whole number from 0 to {most}.")),
-            Amount::Decimal => value.parse::<f32>().map_or(true, |v| !(0.0..100.0).contains(&v)).then(|| "A number like 0.5.".to_owned()),
-            Amount::Switch => (!matches!(value, "0" | "1")).then(|| "0 or 1.".to_owned()),
+            Amount::Whole(most) => value.parse::<u32>().map_or(true, |v| v > most).then(|| format!("Enter a whole number from 0 to {most}.")),
+            Amount::Decimal => value.parse::<f32>().map_or(true, |v| !(0.0..100.0).contains(&v)).then(|| "Enter a decimal number (e.g. 0.5).".to_owned()),
+            Amount::Switch => (!matches!(value, "0" | "1")).then(|| "Must be 0 or 1.".to_owned()),
         }
     }
 
@@ -348,9 +348,9 @@ impl Field {
 pub fn sheet_problem(sheets: &Sheets, name: &str) -> Option<String> {
     let name = name.trim();
     if name.is_empty() || name.len() > 48 || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b)) {
-        return Some("Up to 48 of a-z, 0-9, _ and -.".into());
+        return Some("Use up to 48 characters (a-z, 0-9, _, -).".into());
     }
-    sheets.get(name).map(|s| format!("There is a {} already.", s.name))
+    sheets.get(name).map(|s| format!("Template `{}` already exists.", s.name))
 }
 
 /// A file without sheets yet.
@@ -367,8 +367,8 @@ pub fn add_sheet(sheets: &Sheets, file: &mut DataFile, from: &str, name: &str) -
     if let Some(problem) = sheet_problem(sheets, name) {
         return Err(problem);
     }
-    let from = sheets.get(from).ok_or_else(|| format!("There are no stats called {from}."))?;
-    let table = file.nodes().iter().position(|n| n.is_block() && n.named("ClanDataTables")).ok_or("The file has no list of stats.")?;
+    let from = sheets.get(from).ok_or_else(|| format!("Stat template `{from}` not found."))?;
+    let table = file.nodes().iter().position(|n| n.is_block() && n.named("ClanDataTables")).ok_or("File is missing a ClanDataTables block.")?;
     file.add(&[table], sheets.copy(from, name.trim()))
 }
 

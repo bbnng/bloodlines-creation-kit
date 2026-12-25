@@ -65,15 +65,15 @@ impl FileKind {
 
     fn title(self) -> &'static str {
         match self {
-            Self::Model => "Choose a model",
-            Self::Character => "Choose a look",
-            Self::Sound => "Choose a sound",
-            Self::Dialogue => "Choose a conversation",
-            Self::SoundScheme => "Choose a sound scheme",
-            Self::Sprite => "Choose a glow or sprite",
-            Self::Decal => "Choose a picture for the wall",
-            Self::Picture => "Choose a picture",
-            Self::Hands => "Choose hands",
+            Self::Model => "Select model",
+            Self::Character => "Select character model",
+            Self::Sound => "Select sound",
+            Self::Dialogue => "Select conversation",
+            Self::SoundScheme => "Select sound scheme",
+            Self::Sprite => "Select sprite",
+            Self::Decal => "Select wall decal",
+            Self::Picture => "Select icon",
+            Self::Hands => "Select viewmodel hands",
         }
     }
 
@@ -246,13 +246,13 @@ pub fn view(s: &EditorState, k: &'static Kit, pick: &PickFile, layer: &mut Vec<E
         );
     }
     if hits.is_empty() {
-        list = list.child(empty(k, "Nothing found", "No file has all these words in its path."));
+        list = list.child(empty(k, "No matches", "No files match your search."));
     } else if n > hits.len() {
-        list = list.child(muted(k, format!("{} more: type another word to narrow it down.", theme::count(n - hits.len()))).px(8.0).py(6.0));
+        list = list.child(muted(k, format!("{} more results; type to narrow down.", theme::count(n - hits.len()))).px(8.0).py(6.0));
     }
     let chosen = pick.chosen.clone();
     let own = matches!(pick.kind, FileKind::Decal | FileKind::Picture).then(|| {
-        button(k, "Own picture…", ButtonVariant::Neutral, false, |_, tx| {
+        button(k, "Import image…", ButtonVariant::Neutral, false, |_, tx| {
             choose_picture(tx, |s, file| {
                 let Some(Dialog::Pick(pick)) = s.dialog.take() else { return };
                 match (pick.kind, pick.what_for) {
@@ -287,11 +287,11 @@ pub fn view(s: &EditorState, k: &'static Kit, pick: &PickFile, layer: &mut Vec<E
             let picture = match pick.chosen.is_some() {
                 _ if pick.kind.is_picture() => match &pick.picture {
                     Some((_, Some((pixels, size)))) => picture.child(crate::picture_dialog::shown(k, pixels, *size, 282.0)).child(theme::hint(k, format!("{} x {}", size[0], size[1]))),
-                    Some(_) => picture.child(theme::hint(k, "This one cannot be shown.")),
-                    None => picture.child(theme::blank(k, &rune_kit::glyphs::FILE_IMAGE, "No picture picked", "Click one to see it here.")),
+                    Some(_) => picture.child(theme::hint(k, "Preview unavailable.")),
+                    None => picture.child(theme::blank(k, &rune_kit::glyphs::FILE_IMAGE, "No image selected", "Select an entry to preview it.")),
                 },
-                true => picture.child(crate::preview::view(s, k)).child(theme::hint(k, "Drag to turn it.")),
-                false => picture.child(theme::blank(k, if pick.kind == FileKind::Character { &theme::PERSON } else { &theme::BOX }, "No model picked", "Click one to see it here.")),
+                true => picture.child(crate::preview::view(s, k)).child(theme::hint(k, "Drag to rotate.")),
+                false => picture.child(theme::blank(k, if pick.kind == FileKind::Character { &theme::PERSON } else { &theme::BOX }, "No model selected", "Select an entry to preview it.")),
             };
             row().w_full().h_full().child(col().grow(1.0).flex_basis(0.0).min_w(0.0).h_full().child(body)).child(picture)
         }
@@ -306,10 +306,10 @@ pub fn view(s: &EditorState, k: &'static Kit, pick: &PickFile, layer: &mut Vec<E
         .body_scrollable(false)
         .child(body)
         .footer(footer([
-            Some(muted(k, if pick.kind == FileKind::Sound { "Click a sound to hear it".into() } else { plural(n, "file") }).grow(1.0)),
+            Some(muted(k, if pick.kind == FileKind::Sound { "Click a sound to preview" .into() } else { plural(n, "file") }).grow(1.0)),
             new.or(own),
             Some(button(k, "Cancel", ButtonVariant::Ghost, false, |s, _| close(s))),
-            Some(button(k, "Use this one", ButtonVariant::Contrast, chosen.is_none(), move |s, _: &mut Tx| {
+            Some(button(k, "Select", ButtonVariant::Contrast, chosen.is_none(), move |s, _: &mut Tx| {
                 if let Some(chosen) = &chosen {
                     s.picked(chosen);
                 }

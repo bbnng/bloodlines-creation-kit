@@ -18,12 +18,12 @@ use crate::theme::{self, PAD, heading, hint, icon_button, line, list_row, muted,
 
 /// The columns that can be edited, in the order they are shown.
 const FIELDS: [(usize, &str, &str); 6] = [
-    (1, "Text", "What is said, or the player's reply."),
-    (2, "Text for a female player", "Follows the first text until you change it."),
-    (12, "Text for a Malkavian", "Leave it empty if a Malkavian says the same."),
-    (3, "Next line", "The number of the character's line that follows; 0 ends the conversation."),
-    (4, "Condition", "Python: the line is only there if this is true."),
-    (5, "Action", "Python: runs when the line is said."),
+    (1, "Text", "NPC dialogue or player reply."),
+    (2, "Female player text", "Mirrors default text until overridden."),
+    (12, "Malkavian text", "Optional reply text for Malkavian players."),
+    (3, "Next line", "Target NPC line number (0 ends the conversation)."),
+    (4, "Condition", "Python expression; line appears only when true."),
+    (5, "Action", "Python code executed when this line is chosen."),
 ];
 
 pub struct DialogueDoc {
@@ -151,9 +151,9 @@ impl DialogueDoc {
 
     /// Adds a reply to the selected line, or to the line the selected reply belongs to.
     fn add_reply(&mut self) -> Result<(), String> {
-        let at = self.selected.ok_or("Select a line of the character first.")?;
+        let at = self.selected.ok_or("Select an NPC line first.")?;
         let line = if self.file.rows[at].is_npc() { Some(at) } else { self.file.said_before(at) };
-        self.add(|f| f.add_reply(line.ok_or("Only lines of the character have replies.")?))
+        self.add(|f| f.add_reply(line.ok_or("Only NPC lines can have replies.")?))
     }
 
     /// Adds a rule that starts the conversation with the selected line.
@@ -387,19 +387,19 @@ pub fn view(doc: &DialogueDoc, s: &EditorState, k: &'static Kit) -> El {
         .child(el().w(320.0).shrink().min_w(90.0).child(search))
         .child(muted(k, status))
         .child(match tree {
-            true => theme::chip(k, "Show all", false, |s, _| {
+            true => theme::chip(k, "Fit view", false, |s, _| {
                 if let Some(d) = front(s) {
                     d.whole_tree();
                 }
             }),
-            false => theme::chip(k, "Empty lines", doc.show_empty, |s, _| {
+            false => theme::chip(k, "Show empty", doc.show_empty, |s, _| {
                 if let Some(d) = front(s) {
                     d.show_empty = !d.show_empty;
                 }
             }),
         })
         .children((!doc.bad.is_empty()).then(|| {
-            theme::chip(k, &format!("Problems {}", doc.bad.len()), doc.only_bad, |s, _| {
+            theme::chip(k, &format!("Issues {}", doc.bad.len()), doc.only_bad, |s, _| {
                 if let Some(d) = front(s) {
                     d.only_bad = !d.only_bad;
                 }
@@ -408,7 +408,7 @@ pub fn view(doc: &DialogueDoc, s: &EditorState, k: &'static Kit) -> El {
         .child(el().grow(1.0))
         .child(
             SegmentedControl::new(&["List", "Tree"], Some(usize::from(tree)))
-                .label("How the conversation is shown")
+                .label("Dialogue view")
                 .segment_size(52.0, 24.0)
                 .on_pick(|s: &mut EditorState, i, _| {
                     s.settings.talk_tree = i == 1;
@@ -420,7 +420,7 @@ pub fn view(doc: &DialogueDoc, s: &EditorState, k: &'static Kit) -> El {
         .child(
             Button::new("New line")
                 .control_size(ControlSize::Small)
-                .help("Something else the character can say")
+                .help("Add a new NPC dialogue line")
                 .on_press(|s: &mut EditorState, _: &mut Tx| {
                     if let Some(d) = front(s) {
                         let _ = d.add(|f| Ok(f.add_line()));
@@ -433,7 +433,7 @@ pub fn view(doc: &DialogueDoc, s: &EditorState, k: &'static Kit) -> El {
         return col().key("dialogue").w_full().h_full().fill(k.c.page).child(top).child(line(k)).child(talk_tree::view(doc, s, k));
     }
     let body = if hits.is_empty() {
-        theme::empty(k, "Nothing found", "No line has all these words.")
+        theme::empty(k, "No matches", "No dialogue lines match your search.")
     } else {
         let keys = hits.clone();
         let rows = col()
@@ -476,7 +476,7 @@ fn line_row(s: &EditorState, doc: &DialogueDoc, at: usize, k: &Kit) -> El {
     }
     let shown = match r.male_text() {
         "" => "(empty)",
-        _ if r.is_start() => "Start here if the condition is true",
+        _ if r.is_start() => "Start condition",
         said => said,
     };
     let color = match (r.male_text().is_empty(), npc) {
@@ -531,13 +531,13 @@ pub fn line_view(doc: &DialogueDoc, s: &EditorState, k: &'static Kit, layer: &mu
     let at = doc.selected.unwrap_or(0);
     let npc = r.is_npc();
     let who = match r {
-        _ if !r.is_there() => "empty: the game skips it",
-        _ if npc => "said by the character",
-        _ if r.is_start() => "a rule for how the conversation starts",
-        _ if r.is_automatic() => "goes on by itself, without a choice",
-        _ => "a reply of the player",
+        _ if !r.is_there() => "Empty slot (skipped in-game)",
+        _ if npc => "NPC line",
+        _ if r.is_start() => "Starting condition",
+        _ if r.is_automatic() => "Auto-link (no player choice)",
+        _ => "Player reply",
     };
-    let remove = icon_button(k, "remove-line", &theme::TRASH, "Remove this line", |s, _| {
+    let remove = icon_button(k, "remove-line", &theme::TRASH, "Delete line", |s, _| {
         if let Some(d) = front(s) {
             d.remove();
         }
@@ -570,7 +570,7 @@ pub fn line_view(doc: &DialogueDoc, s: &EditorState, k: &'static Kit, layer: &mu
                 continue;
             }
         }
-        let (label, help) = if npc && *column == 4 { (&"Action at its start", &"Python: runs when the line comes.") } else { (label, help) };
+        let (label, help) = if npc && *column == 4 { (&"On-start script", &"Python executed when this line is spoken.") } else { (label, help) };
         let edit = &doc.edits[i];
         let edited = move |s: &mut EditorState, _: &mut Tx| {
             if let Some(d) = front(s) {
@@ -605,20 +605,20 @@ pub fn line_view(doc: &DialogueDoc, s: &EditorState, k: &'static Kit, layer: &mu
         }
     }
     if !npc && r.link_id() == "0" && doc.does.has("shop") {
-        body = body.child(hint(k, "The talk ends with the shop. To come back to it, give this reply a next line."));
+        body = body.child(hint(k, "Conversation ends after closing the shop. Set Next line to resume dialogue afterward."));
     }
     if let Some(mood) = doc.mood_left(at) {
-        let calm = Button::new("Calm down").control_size(ControlSize::Small).on_press(|s: &mut EditorState, _: &mut Tx| {
+        let calm = Button::new("Reset to Neutral").control_size(ControlSize::Small).on_press(|s: &mut EditorState, _: &mut Tx| {
             if let Some(d) = front(s) {
                 d.does.add("mood");
                 d.steps_changed(List::Actions, None);
             }
         });
-        let note = hint(k, format!("The talk ends here, and their mood stays: {mood}.")).grow(1.0).min_w(0.0);
+        let note = hint(k, format!("Conversation ends with mood set to {mood}.")).grow(1.0).min_w(0.0);
         body = body.child(row().w_full().gap(8.0).center_y().child(note).child(calm.build(k).key("calm-down")));
     }
     if r.has_bracket_note() {
-        body = body.child(hint(k, "Text in [brackets] is a note: the game does not show it."));
+        body = body.child(hint(k, "Text in [brackets] is a comment and is hidden in-game."));
     }
     // The lines around it, to walk through the conversation.
     let jump = |to: usize| {
@@ -648,38 +648,38 @@ pub fn line_view(doc: &DialogueDoc, s: &EditorState, k: &'static Kit, layer: &mu
     let mut around = col().w_full().gap(2.0);
     if npc {
         let replies = doc.file.replies(at);
-        let add = icon_button(k, "add-reply", &glyphs::PLUS, "Add a reply", |s, _| {
+        let add = icon_button(k, "add-reply", &glyphs::PLUS, "Add player reply", |s, _| {
             if let Some(Err(e)) = front(s).map(DialogueDoc::add_reply) {
-                s.tell(Tone::Info, "No reply added", e);
+                s.tell(Tone::Info, "Could not add reply", e);
             }
         });
-        around = around.child(title("The player's replies", Some(add)));
+        around = around.child(title("Player replies", Some(add)));
         if replies.is_empty() {
-            around = around.child(hint(k, "None: the conversation ends here."));
+            around = around.child(hint(k, "None (conversation ends here)."));
         }
         around = around.children(replies.into_iter().map(jump));
         let from = doc.file.leading_to(at);
-        let rule = icon_button(k, "add-start", &glyphs::PLUS, "Let the conversation start here, under a condition", |s, _| {
+        let rule = icon_button(k, "add-start", &glyphs::PLUS, "Add starting condition for this line", |s, _| {
             if let Some(d) = front(s) {
                 d.add_start();
             }
         });
-        around = around.child(title("Comes after", Some(rule)));
+        around = around.child(title("Linked from", Some(rule)));
         if from.is_empty() {
             let first = doc.file.rows.iter().position(DlgRow::is_there) == Some(at);
-            let note = if first { "The conversation begins here, unless a rule says otherwise." } else { "No reply leads here. A script may still start with it." };
+            let note = if first { "Default starting line unless a starting condition matches." } else { "No replies link here (may still be triggered by script)." };
             around = around.child(hint(k, note));
         }
         around = around.children(from.into_iter().take(12).map(jump));
     } else {
         if let Some(before) = doc.file.said_before(at) {
-            around = around.child(title("Answers", None)).child(jump(before));
+            around = around.child(title("Replying to", None)).child(jump(before));
         }
-        around = around.child(title("The character says next", None));
+        around = around.child(title("Next NPC line", None));
         around = match doc.file.next(at).filter(|n| doc.file.rows[*n].is_there()) {
             Some(next) => around.child(jump(next)),
             None => around.child(
-                Button::new("Add a line for it")
+                Button::new("Add response line")
                     .control_size(ControlSize::Small)
                     .on_press(|s: &mut EditorState, _: &mut Tx| {
                         if let Some(d) = front(s) {

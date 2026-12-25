@@ -93,12 +93,12 @@ pub fn view(s: &EditorState, k: &'static Kit) -> El {
         .center_y()
         .gap(2.0)
         .child(chip(format!("All {}", count(check.problems.len())), false))
-        .child(chip(format!("From mods {}", count(new)), true).help("Not in the game's own map"))
+        .child(chip(format!("From mods {}", count(new)), true).help("Issues introduced by mods (excluding vanilla map issues)"))
         .child(el().grow(1.0))
-        .child(icon_button(k, "end-check", &glyphs::CLOSE, "Close this list", |s, _| s.end_check()));
+        .child(icon_button(k, "end-check", &glyphs::CLOSE, "Close check", |s, _| s.end_check()));
     let body = if check.rows.is_empty() {
-        let what = if check.only_new { "Your changes break nothing this check can see." } else { "This check has nothing to complain about." };
-        empty(k, "No problems", what)
+        let what = if check.only_new { "No issues found in your mod edits." } else { "No issues found in this map." };
+        empty(k, "No issues", what)
     } else {
         let rows = col().key("problem-rows").w_full().growth(GrowthSpec::default()).virtual_rows(
             check.rows.len(),

@@ -127,7 +127,7 @@ impl EditorState {
             self.open_doc_as(&part.path, true);
             let done = self.front_doc_mut().filter(|d| d.path().eq_ignore_ascii_case(&part.path)).map(|d| d.restore(&part.text));
             if done != Some(true) {
-                self.tell(Tone::Bad, format!("{} did not come back", part.path), "The file has changed too much since.");
+                self.tell(Tone::Bad, format!("Could not restore {}", part.path), "The file has changed too much since the recovery snapshot.");
             }
         }
     }
@@ -137,7 +137,7 @@ impl EditorState {
         let Some(part) = self.recovery.waiting.take() else { return };
         if self.scene.loaded_map.as_ref().is_some_and(|m| m.name.eq_ignore_ascii_case(&part.path)) {
             let n = self.scene.restore_unsaved(&part.text);
-            self.tell(Tone::Good, "Your unsaved work is back", format!("{} changed. Save when you like.", plural(n, "object")));
+            self.tell(Tone::Good, "Unsaved changes restored", format!("Restored {}. Save when ready.", plural(n, "entity")));
         }
     }
 }

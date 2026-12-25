@@ -41,7 +41,7 @@ pub fn view(s: &EditorState, k: &'static Kit) -> El {
         );
     }
     if let Some(model) = s.model_shown() {
-        let back = if s.map().is_some() { "Back to the map" } else { "Close" };
+        let back = if s.map().is_some() { "Back to map" } else { "Close" };
         let bar = floating(k)
             .pl(10.0)
             .child(muted(k, model.to_owned()))
@@ -71,7 +71,7 @@ pub fn view(s: &EditorState, k: &'static Kit) -> El {
 fn tools(s: &EditorState, k: &'static Kit) -> El {
     let mode = usize::from(s.viewport.gizmo == GizmoMode::Rotate);
     let modes = SegmentedControl::icons_only(&[("Move (G)", &MOVE), ("Rotate (R)", &ROTATE)], Some(mode))
-        .label("What dragging a handle does")
+        .label("Gizmo mode")
         .segment_size(30.0, 24.0)
         .on_pick(|s: &mut EditorState, i, _| {
             s.viewport.gizmo = if i == 0 { GizmoMode::Move } else { GizmoMode::Rotate };
@@ -88,7 +88,7 @@ fn tools(s: &EditorState, k: &'static Kit) -> El {
         .radius(k.radius.sm)
         .fill(if on { theme::chosen() } else { Color::TRANSPARENT })
         .hover(k.c.hover)
-        .help("Snap to the grid (Shift+Tab). [ and ] change its size, Ctrl switches it while moving.")
+        .help("Toggle grid snap (Shift+Tab). Use [ and ] to resize the grid, or hold Ctrl while transforming.")
         .on_press(|s: &mut EditorState, tx: &mut Tx| Command::Snap.run(s, tx))
         .child(glyph(&SNAP, 14.0, if on { k.c.icon_base } else { k.c.icon_muted }))
         .child(text(format!("{}", s.viewport.grid)).font(k.ty.small).color(if on { k.c.text_base } else { k.c.text_muted }));

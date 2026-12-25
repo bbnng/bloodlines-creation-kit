@@ -117,18 +117,18 @@ impl EditorState {
         self.dialog = None;
         self.commit_property();
         let from = from.to_owned();
-        self.read_model("Reading the model", file, move |s, file, source| {
+        self.read_model("Loading model", file, move |s, file, source| {
             let made = |r: &&Recipe| r.body.as_ref().is_some_and(|b| b.from.eq_ignore_ascii_case(&from) || model_path(&r.name).eq_ignore_ascii_case(&from));
             let known = s.settings.models.iter().filter(|m| m.file == file).find(made).cloned();
             // a character that wears it already gets it anew from the one it was made from
             let from = known.as_ref().and_then(|r| r.body.as_ref()).map_or(from.clone(), |b| b.from.clone());
             let body = match s.body_of(&from) {
                 Ok(b) => b,
-                Err(e) => return s.tell(Tone::Bad, "This character cannot get a new body", e),
+                Err(e) => return s.tell(Tone::Bad, "Cannot replace this character model", e),
             };
             let (source, body) = match s.for_body(source, body) {
                 Ok(both) => both,
-                Err(e) => return s.tell(Tone::Bad, "The hands were not made", e),
+                Err(e) => return s.tell(Tone::Bad, "Could not build viewmodel hands", e),
             };
             let hold = known.as_ref().and_then(|r| r.body.as_ref()).map_or_else(|| body.best_hold(&source), |l| l.hold);
             let everywhere = known.as_ref().and_then(|r| r.body.as_ref()).is_some_and(|l| l.everywhere);
@@ -173,7 +173,7 @@ impl EditorState {
         let (vfs, folder, name) = (self.vfs.clone(), self.settings.mod_folder.clone(), recipe.name.clone());
         self.keep_watch(&recipe, &source);
         self.settings.imported(recipe);
-        self.make_in_background("Making the character", after, move || import_body(&vfs, &compiler, &source, &body, &look.hold, &name, look.everywhere, &folder));
+        self.make_in_background("Compiling character model", after, move || import_body(&vfs, &compiler, &source, &body, &look.hold, &name, look.everywhere, &folder));
     }
 
     /// Gives a model to a character of the map.
@@ -198,22 +198,22 @@ impl EditorState {
 pub fn said(fitted: &Fitted) -> Vec<(String, bool)> {
     let mut out = Vec::new();
     match fitted.face {
-        Face::Stays => out.push(("The face is still the game's: it moves when they talk.".to_owned(), false)),
-        Face::Reshaped => out.push(("The face has a new shape and still moves when they talk.".to_owned(), false)),
-        Face::New => out.push(("The face is a new one. It takes over the movements of the old one, for talking and moods: that looks best if mouth and eyes are at about the same places.".to_owned(), false)),
-        Face::Gone => out.push(("The face is a new one, too different from the old one: it does not move when they talk.".to_owned(), true)),
+        Face::Stays => out.push(("Original head mesh preserved; facial animation and lip sync active.".to_owned(), false)),
+        Face::Reshaped => out.push(("Reshaped head mesh detected; facial animation and lip sync preserved.".to_owned(), false)),
+        Face::New => out.push(("Custom head mesh detected. Facial flexes will be transferred from the base head (align mouth and eyes closely for best results).".to_owned(), false)),
+        Face::Gone => out.push(("Custom head differs too much from the base head; facial animation and lip sync will not work.".to_owned(), true)),
         Face::None => {}
     }
     if fitted.eyes == Some(false) {
-        out.push(("The eyes do not look around. If your file has eyes, call their objects eyeball_l and eyeball_r: the game's own go there then.".to_owned(), true));
+        out.push(("Eye tracking disabled. Name eye meshes eyeball_l and eyeball_r to bind them to the game's eye rig.".to_owned(), true));
     }
     let new = plural(fitted.fresh, "new triangle");
     match fitted.hung {
-        Hung::Nothing if fitted.reshaped.is_empty() => out.push(("Nothing in it has another shape than the old one.".to_owned(), false)),
+        Hung::Nothing if fitted.reshaped.is_empty() => out.push(("No mesh changes detected compared to the base model.".to_owned(), false)),
         Hung::Nothing => {}
-        Hung::File => out.push((format!("{new}, moved by the bones as your file says."), false)),
-        Hung::Moved => out.push((format!("{new}. Your skeleton is another one than the old one's: its joints were laid over the old ones, so look at the shoulders and hands."), false)),
-        Hung::Old => out.push((format!("{new} without the character's bones: they move like the nearest place of the old body. So it has to stand in the same pose."), false)),
+        Hung::File => out.push((format!("{new}, skinned using your file's bone weights."), false)),
+        Hung::Moved => out.push((format!("{new}. Non-standard rig retargeted to the Bloodlines skeleton; inspect shoulders and hands carefully."), false)),
+        Hung::Old => out.push((format!("{new} without skin weights; weights will be projected from the base body (keep the same pose)."), false)),
     }
     out
 }
@@ -232,13 +232,13 @@ pub fn view(s: &EditorState, k: &'static Kit, b: &NewBody, layer: &mut Vec<El>) 
     let everywhere = b.look.everywhere;
     let note = match &problem {
         Some(p) => hint(k, p.clone()).color(k.c.danger.fg),
-        None if everywhere => hint(k, "Its textures go there. The model takes the old one's name."),
-        None if s.vfs.get(&model_path(&b.name.text)).is_some() => hint(k, "There is one with this name: it is replaced in your mod.").color(k.c.warning.fg),
-        None => hint(k, format!("The game finds it as {}", model_path(&b.name.text))),
+        None if everywhere => hint(k, "Textures save under this path; the model replaces the original path."),
+        None if s.vfs.get(&model_path(&b.name.text)).is_some() => hint(k, "A model with this name already exists and will be overwritten in your mod.").color(k.c.warning.fg),
+        None => hint(k, format!("Output path: {}", model_path(&b.name.text))),
     };
 
-    let use_it = SegmentedControl::new(&["As a new look", "In place of the old one"], Some(usize::from(everywhere)))
-        .label("Who gets it")
+    let use_it = SegmentedControl::new(&["New model", "Replace globally"], Some(usize::from(everywhere)))
+        .label("Target")
         .width(None)
         .on_pick(|s: &mut EditorState, i, _| {
             if let Some(b) = front(s) {
@@ -248,15 +248,15 @@ pub fn view(s: &EditorState, k: &'static Kit, b: &NewBody, layer: &mut Vec<El>) 
         .build(crate::theme::switch_kit())
         .key("body-use");
     let who = match &b.who {
-        _ if everywhere => "Everybody in the game who looks like the old one looks like this then.".to_owned(),
-        After::Character(Some(_)) => "The selected character gets it. Others can have it too: choose it as their look.".to_owned(),
-        After::Outfit(outfit) => format!("The player wears it as {}. Save afterwards.", outfit.words()),
-        _ => "A character gets it when you choose it as their look.".to_owned(),
+        _ if everywhere => "Replaces this model for every NPC in the game that uses it.".to_owned(),
+        After::Character(Some(_)) => "Applies to the selected NPC (and can be assigned to others later).".to_owned(),
+        After::Outfit(outfit) => format!("Assigns to player outfit: {}. Save afterward.", outfit.words()),
+        _ => "Adds as a selectable character model in your mod.".to_owned(),
     };
 
     let bad_size = typed(&b.percent).is_none();
     let percent = TextInput::new(&b.percent)
-        .label("Size in percent")
+        .label("Scale (%)")
         .width(Some(76.0))
         .invalid(bad_size)
         .on_edit_opt(|s: &mut EditorState| front(s).map(|b| &mut b.percent))
@@ -273,11 +273,11 @@ pub fn view(s: &EditorState, k: &'static Kit, b: &NewBody, layer: &mut Vec<El>) 
         .key("body-size");
     let (lo, hi) = b.source.bounds();
     let high = (hi - lo).z * b.look.hold.scale / UNITS_PER_METRE;
-    let words = if b.for_hands() { String::new() } else { format!("{} high, the old one {}", length(high), length(b.body.height() / UNITS_PER_METRE)) };
-    let turn = Button::new("Turn")
+    let words = if b.for_hands() { String::new() } else { format!("Height: {} (original: {})", length(high), length(b.body.height() / UNITS_PER_METRE)) };
+    let turn = Button::new("Rotate 90°")
         .variant(ButtonVariant::Neutral)
         .control_size(ControlSize::Small)
-        .help("A quarter turn. In the picture they look at you")
+        .help("Rotate 90 degrees (model should face the camera)")
         .on_press(|s: &mut EditorState, _: &mut Tx| {
             let vfs = s.vfs.clone();
             if let Some(b) = front(s) {
@@ -295,20 +295,20 @@ pub fn view(s: &EditorState, k: &'static Kit, b: &NewBody, layer: &mut Vec<El>) 
         .min_w(0.0)
         .gap(12.0)
         .child(labeled(k, "Name", "", name).child(note))
-        .child(labeled(k, "Size", "100% is as large as in the program it comes from", size))
-        .child(labeled(k, "Use it", "", use_it).child(hint(k, who)));
+        .child(labeled(k, "Scale", "100% keeps the original scale from your 3D software", size))
+        .child(labeled(k, "Apply as", "", use_it).child(hint(k, who)));
     let mut facts = col().w_full().gap(6.0);
     for (words, warn) in said(&b.fitted) {
         facts = facts.child(text(words).font(k.ty.small).color(if warn { k.c.warning.fg } else { k.c.text_muted }).wrap_anywhere());
     }
     left = left.child(facts);
     if no_mod {
-        left = left.child(hint(k, "Choose a mod first (File > Choose mod).").color(k.c.warning.fg));
+        left = left.child(hint(k, "Select a mod first (File > Select mod).").color(k.c.warning.fg));
     }
 
     let show = b.show_old;
     let ghost = Checkbox::new(show)
-        .label("Show the old one")
+        .label("Show reference model")
         .on_toggle(move |s: &mut EditorState| {
             if let Some(b) = front(s) {
                 b.show_old = !show;
@@ -318,7 +318,7 @@ pub fn view(s: &EditorState, k: &'static Kit, b: &NewBody, layer: &mut Vec<El>) 
         .key("body-old");
     let right = col().w(330.0).gap(8.0).child(crate::preview::view(s, k)).child(ghost).child(about(k, &b.source));
     let old = b.look.from.rsplit('/').next().unwrap_or(&b.look.from).trim_end_matches(".mdl");
-    rune_kit::Dialog::new("new-body", format!("New look, with the bones of {old}"))
+    rune_kit::Dialog::new("new-body", format!("Import character model (rig: {old})"))
         .open(true)
         .on_close(close)
         .width(820.0)

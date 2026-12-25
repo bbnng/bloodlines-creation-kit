@@ -11,9 +11,9 @@ center panel shows the stages for the selected quest.
 
 Each quest consists of up to 20 stages. Every stage defines:
 
-- **In the journal:** The log entry displayed to the player.
-- **Outcome:** Whether the quest continues, or completes as a **Success** or **Failure**.
-- **Rewards:** Optional **Experience points** and **Money** granted upon reaching this stage.
+- **Journal entry:** The log entry displayed to the player.
+- **Outcome:** Whether the quest remains **Active**, or completes as a **Success** or **Failure**.
+- **Rewards:** Optional **XP reward** and **Money ($)** granted upon reaching this stage.
 
 Stage rewards are awarded automatically by the engine, so don't also grant the same money or XP in the dialogue action
 that triggers the stage.
@@ -25,20 +25,20 @@ outcome and jump directly to whichever stage matches the player's choice.
 
 Quests never progress on their own; something has to set each stage:
 
-- **Dialogue replies:** What happens > **Move a quest on**
-- **Map entities:** A [connection](maps.md#connections) with What else happens > **Move a quest on**
+- **Dialogue replies:** Actions > **Set quest stage**
+- **Map entities:** A [connection](maps.md#connections) with Additional actions > **Set quest stage**
 
 Beneath each stage, the editor lists every dialogue, map entity, and script that sets it. Click any entry to jump
-directly to that reference. If a stage reads "Nothing in the game moves the quest here", it is currently unreachable.
+directly to that reference. If a stage reads "No triggers set this stage yet.", it is currently unreachable.
 
 This cross-reference view is also a great way to study how vanilla Bloodlines quests are structured.
 
 ## Checking quest state
 
-In dialogues and connections, use **Only if > Quest** to branch on the current stage. Before a quest has started, its
-stage is `0`.
+In dialogues and connections, use **Conditions > Quest stage** to branch on the current stage. Before a quest has
+started, its stage is `0`.
 
-As a rule of thumb, add `Quest is stage 0` to the dialogue reply that starts your quest so the player cannot accept it
+As a rule of thumb, add `Quest stage is 0` to the dialogue reply that starts your quest so the player cannot accept it
 more than once.
 
 ## Good to know

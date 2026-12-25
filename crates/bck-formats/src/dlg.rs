@@ -220,7 +220,7 @@ impl DlgFile {
         let last = self.replies(to).last().copied().unwrap_or(to);
         let id = self.rows[last].id() + 1;
         if let Some(next) = self.rows.iter().find(|r| r.id() == id && r.is_there()) {
-            return Err(format!("No number is free here: the next line already has {}. Use one of the replies, or let one lead to a new line.", next.id()));
+            return Err(format!("No free line ID available (line {} is already in use). Reuse an existing reply or link to a new NPC line.", next.id()));
         }
         let at = self.put(id);
         self.rows[at].say("New reply");
@@ -255,32 +255,32 @@ impl DlgFile {
         if row.is_npc() {
             let free = self.replies(at).into_iter().filter(|r| self.rows[*r].condition().is_empty()).count();
             if free > MOST_REPLIES {
-                out.push(format!("The game shows only {MOST_REPLIES} replies; {free} have no condition, so some never appear."));
+                out.push(format!("The engine displays at most {MOST_REPLIES} replies; {free} are unconditional, so extra replies will be hidden."));
             }
         } else if !row.says("(auto-end)") {
             match row.link_id().parse::<i32>() {
                 Ok(0) => {}
                 Ok(n) => match self.index_of(n).map(|i| &self.rows[i]) {
                     Some(next) if next.is_there() && next.is_npc() => {}
-                    Some(next) if next.is_there() => out.push(format!("It leads to {n}, which is a reply, not a line of the character.")),
-                    _ => out.push(format!("It leads to line {n}, which is empty or does not exist.")),
+                    Some(next) if next.is_there() => out.push(format!("Links to line {n}, which is a player reply instead of an NPC line.")),
+                    _ => out.push(format!("Links to line {n}, which is empty or does not exist.")),
                 },
-                Err(_) => out.push("The next line has to be a number, or 0 for the end.".into()),
+                Err(_) => out.push("Next line must be a line ID, or 0 to end the dialogue.".into()),
             }
         }
         if let Some(lost) = script::lost(row.condition()).filter(|_| !row.is_npc()) {
-            out.push(format!("Part of the condition does nothing: {lost}."));
+            out.push(format!("Ignored condition clause: {lost}."));
         }
         let conditions = if row.is_npc() { Vec::new() } else { script::read_list(List::Conditions, row.condition()) };
         for piece in conditions.iter().chain(&script::read_list(List::Actions, row.action())).filter(|p| p.is_open()) {
-            out.push(format!("\"{}\" is not filled in.", piece.phrase().map_or("Code", |p| p.label)));
+            out.push(format!("\"{}\" is incomplete.", piece.phrase().map_or("Code", |p| p.label)));
         }
         for (what, script) in [("condition", row.condition()), ("action", row.action())] {
             if script.len() > LONGEST_SCRIPT {
-                out.push(format!("The {what} is too long: the game reads {LONGEST_SCRIPT} characters."));
+                out.push(format!("The {what} exceeds the {LONGEST_SCRIPT}-character engine limit."));
             }
             if let Some(problem) = unbalanced(script) {
-                out.push(format!("In the {what}, {problem}."));
+                out.push(format!("In {what}: {problem}."));
             }
         }
         out
@@ -303,14 +303,14 @@ pub(crate) fn unbalanced(script: &str) -> Option<String> {
             (None, '(' | '[') => open.push(c),
             (None, ')' | ']') => {
                 if open.pop() != Some(if c == ')' { '(' } else { '[' }) {
-                    return Some(format!("a `{c}` has no beginning"));
+                    return Some(format!("unmatched `{c}`"));
                 }
             }
             _ => {}
         }
     }
     let left = quote.or(open.pop())?;
-    Some(format!("a `{left}` is not closed"))
+    Some(format!("unclosed `{left}`"))
 }
 
 /// The number of a `.dlg` row (`{ 11 }{ text }...`), or `None` if the line is no row.
@@ -419,7 +419,7 @@ mod tests {
         assert_eq!((d.next(2), d.said_before(3), d.said_before(0)), (Some(5), Some(1), None));
         assert_eq!(d.leading_to(1), [0]);
         assert_eq!((d.problems(1), d.problems(2)), (vec![], vec![]));
-        assert!(d.problems(3)[0].contains("not closed") && d.problems(6)[0].contains("line 14"));
+        assert!(d.problems(3)[0].contains("unclosed") && d.problems(6)[0].contains("line 14"));
         // the spare 14 is used first, then new numbers, until 21 is in the way
         assert_eq!(d.add_reply(1), Ok(4));
         for id in 15..=20 {
@@ -428,7 +428,7 @@ mod tests {
         }
         assert!(d.add_reply(1).unwrap_err().contains("21"));
         assert_eq!(d.changed_row_count(), 7);
-        assert!(d.problems(1)[0].contains("only 4"));
+        assert!(d.problems(1)[0].contains("at most 4"));
         let new = d.add_line();
         assert_eq!((d.rows[new].id(), d.rows[new].is_npc()), (31, true));
         let rules = [d.add_start(1), d.add_start(new)].map(|r| (d.rows[r].id(), d.rows[r].is_start(), d.rows[r].link_id().to_owned()));

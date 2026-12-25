@@ -89,14 +89,14 @@ pub fn view(doc: &ConflictsDoc, s: &EditorState, k: &'static Kit) -> El {
         })
     };
     let mut top = row().w_full().px(PAD).py(8.0).gap(2.0).center_y();
-    top = top.child(muted(k, "Of two mods that change the same thing, the lower one in Tools > Mods wins.").truncate()).child(el().grow(1.0));
+    top = top.child(muted(k, "When two mods edit the same entry, the lower mod in Tools > Mods wins.").truncate()).child(el().grow(1.0));
     if !folder.is_empty() {
         let mine = doc.all.iter().filter(|c| is_of(c, &folder)).count();
-        top = top.child(chip(format!("All {}", count(doc.all.len())), false)).child(chip(format!("With {folder} {}", count(mine)), true));
+        top = top.child(chip(format!("All {}", count(doc.all.len())), false)).child(chip(format!("{folder} {}", count(mine)), true));
     }
-    let top = top.child(theme::chip(k, "Look again", false, |s, _| s.open_conflicts()));
+    let top = top.child(theme::chip(k, "Refresh", false, |s, _| s.open_conflicts()));
     let body = if doc.rows.is_empty() {
-        theme::blank(k, &rune_kit::glyphs::CIRCLE_CHECK, "No conflicts", "No mod takes something from another one. Changes you have not saved yet do not count.")
+        theme::blank(k, &rune_kit::glyphs::CIRCLE_CHECK, "No conflicts", "No enabled mods overwrite each other. Unsaved changes are not checked.")
     } else {
         let rows = col().key("conflict-rows").w_full().px(8.0).pb(8.0).growth(GrowthSpec::default()).virtual_rows(
             doc.rows.len(),
@@ -138,12 +138,12 @@ fn file_row(s: &EditorState, k: &Kit, path: &str, n: usize) -> El {
 }
 
 fn conflict_row(k: &Kit, i: usize, c: &Conflict) -> El {
-    let what = if c.what.is_empty() { "The whole file" } else { &c.what };
+    let what = if c.what.is_empty() { "Whole file" } else { &c.what };
     let sides = row()
         .gap(6.0)
         .center_y()
         .child(muted(k, c.winner.clone()).color(k.c.text_base))
-        .child(muted(k, "wins over").color(k.c.text_faint))
+        .child(muted(k, "overrides").color(k.c.text_faint))
         .child(muted(k, c.loser.clone()).color(k.c.warning.fg));
     list_row(k, false)
         .h(ROW)

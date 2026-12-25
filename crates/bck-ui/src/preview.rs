@@ -157,17 +157,17 @@ pub fn view(s: &EditorState, k: &Kit) -> El {
     let frame = el().key("preview").w_full().h(high).radius(k.radius.md).clip_soft(0.0).fill(k.c.bg_deep);
     let Some(p) = &s.preview else { return frame };
     let Some(pixels) = &p.pixels else {
-        return frame.child(col().w_full().h_full().center().child(muted(k, "This model cannot be shown.")));
+        return frame.child(col().w_full().h_full().center().child(muted(k, "Model preview unavailable.")));
     };
     if p.path.starts_with(HERE) {
         let turn = |s: &mut EditorState, d: &mut Drag, _: &mut Tx| s.turn_preview(d);
-        return frame.pixels_fit(pixels, SurfaceFit::Fill).cursor(Cursor::Move).help("Drag to turn it").on_drag(turn);
+        return frame.pixels_fit(pixels, SurfaceFit::Fill).cursor(Cursor::Move).help("Drag to rotate").on_drag(turn);
     }
     let path = p.path.clone();
     frame
         .pixels_fit(pixels, SurfaceFit::Fill)
         .cursor(Cursor::Move)
-        .help(format!("{path}\nDrag to turn it, double-click to see it big"))
+        .help(format!("{path}\nDrag to rotate, double-click to open full view"))
         .on_drag(|s: &mut EditorState, d: &mut Drag, _: &mut Tx| s.turn_preview(d))
         .on_double_press(move |s: &mut EditorState| {
             s.dialog = None;

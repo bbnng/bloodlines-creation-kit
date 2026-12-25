@@ -77,7 +77,7 @@ fn front(s: &mut EditorState) -> Option<&mut LogDoc> {
 }
 
 pub fn view(doc: &LogDoc, k: &'static Kit) -> El {
-    let search = theme::search(&doc.search, "Search the log")
+    let search = theme::search(&doc.search, "Filter log")
         .on_edit_opt(|s: &mut EditorState| front(s).map(|d| &mut d.search))
         .on_change(|s: &mut EditorState, _| front(s).into_iter().for_each(LogDoc::refresh))
         .build(k)
@@ -98,17 +98,17 @@ pub fn view(doc: &LogDoc, k: &'static Kit) -> El {
         .center_y()
         .child(el().w(320.0).shrink().min_w(140.0).child(search))
         .child(el().w(4.0))
-        .child(chip("Everything", Show::All))
-        .child(chip("Possible problems", Show::Problems));
+        .child(chip("All", Show::All))
+        .child(chip("Errors & warnings", Show::Problems));
     if !doc.mod_folder.is_empty() {
-        top = top.child(chip(&format!("About {}", doc.mod_folder), Show::Mod));
+        top = top.child(chip(&doc.mod_folder, Show::Mod));
     }
     let top = top
         .child(el().grow(1.0))
         .child(muted(k, plural(doc.rows.len(), "line")))
-        .child(theme::chip(k, "Read again", false, |s, _| s.open_log()));
+        .child(theme::chip(k, "Reload", false, |s, _| s.open_log()));
     let body = if doc.rows.is_empty() {
-        theme::empty(k, "Nothing found", "No line of the log is like that.")
+        theme::empty(k, "No matches", "No log lines match the current filter.")
     } else {
         let style = rune::TextStyle { size: 12.0, line_height: 20.0, ..k.ty.mono };
         let rows = col().key("log-rows").w_full().px(PAD).py(6.0).growth(GrowthSpec::default()).virtual_rows(

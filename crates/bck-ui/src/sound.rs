@@ -112,7 +112,7 @@ impl EditorState {
         let jump = |()| if from > 0.0 { media(&format!("play bck from {}", (from * 1000.0) as u32)).map(drop) } else { Ok(()) };
         if let Err(e) = start(&self.vfs, path).and_then(jump) {
             self.playing = None;
-            self.tell(Tone::Bad, "Cannot play this sound", format!("{path}\n{e}"));
+            self.tell(Tone::Bad, "Failed to play sound", format!("{path}\n{e}"));
         }
     }
 }

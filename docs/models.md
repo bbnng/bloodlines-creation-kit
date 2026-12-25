@@ -17,25 +17,25 @@ No manual Source-format conversion is required, though you do need the **Bloodli
 
 ![Importing a model](images/import-model.png)
 
-- **Solid:** Collision mesh mode. **Simple** wraps the prop in a single convex hull (best for most props). **Each
-  piece** builds separate hulls per sub-mesh, which is useful for objects the player can walk under or through (like a
+- **Collision:** Collision mesh mode. **Simple** wraps the prop in a single convex hull (best for most props). **Per
+  mesh** builds separate hulls per sub-mesh, which is useful for objects the player can walk under or through (like a
   table or archway), provided the model is split into separate meshes.
-- **Made of:** Surface material used for impact and footstep sounds.
+- **Surface material:** Surface material used for impact and footstep sounds.
 
 ## Weapons and items
 
 1. Create the item first by cloning a weapon or item with the same grip: [Items](items.md#creating-a-new-item).
-2. Under **Looks**, click **Save for Blender…** to export the vanilla item as a reference `.glb`.
+2. Under **Models & icon**, click **Export for Blender…** to export the vanilla item as a reference `.glb`.
 3. Import that file in Blender (**File > Import > glTF 2.0**), align your custom model to the exact same position,
    orientation, and scale, then delete the reference mesh. Matching the reference ensures the character's hand grips it
    correctly.
 4. Export your model as glTF or FBX.
-5. Back in the editor, click **Own model…** and select your exported file.
+5. Back in the editor, click **Import model…** and select your exported file.
 
 ![A new look for a weapon](images/new-weapon.png)
 
-If the alignment needs fine-tuning, adjust **Tip over**, **Spin**, and the position offsets. Toggle **Show the old one**
-to compare directly against the original mesh.
+If the alignment needs fine-tuning, adjust **Flip 90°**, **Roll 90°**, and the position offsets. Toggle **Show reference
+model** to compare directly against the original mesh.
 
 The new model is automatically applied everywhere: in-hand, world/ground model, inventory view, and the generated
 inventory icon.
@@ -44,12 +44,12 @@ inventory icon.
 
 The most reliable workflow is to modify an existing game character:
 
-1. Select an NPC in a map and click **Save for Blender…** in the right-hand panel.
+1. Select an NPC in a map and click **Export for Blender…** in the right-hand panel.
 2. Edit the mesh in Blender (clothing, hair, face, proportions) while keeping the original skeleton intact.
 3. Export the full scene **including the armature/skeleton**.
-4. Back in the editor, click **Own model…** and select your file.
-5. Choose whether to apply it only to this NPC (**As a new look**) or replace that character model globally (**In place
-   of the old one**).
+4. Back in the editor, click **Import model…** and select your file.
+5. Choose whether to apply it only to this NPC (**New model**) or replace that character model globally (**Replace
+   globally**).
 
 The imported character inherits the original animations and keeps working facial animation and lip sync.
 
@@ -57,7 +57,7 @@ You can also import characters rigged to other skeletons, including **Mixamo**, 
 The editor retargets the joints onto Bloodlines' skeleton automatically; inspect the shoulders and hands afterward to
 make sure the proportions map cleanly.
 
-To replace a player model, follow the same steps inside **Tools > Player's outfits**.
+To replace a player model, follow the same steps inside **Tools > Player outfits**.
 
 ## Live reimport
 

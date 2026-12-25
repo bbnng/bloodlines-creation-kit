@@ -563,7 +563,7 @@ impl EditorState {
     /// Opens a game folder.
     pub fn mount(&mut self, folder: PathBuf) {
         if !is_game(&folder) {
-            self.tell(Tone::Bad, "That is not the game's folder", format!("No Vampire\\pack000.vpk in {}", folder.display()));
+            self.tell(Tone::Bad, "Invalid game folder", format!("Could not find Vampire\\pack000.vpk in {}", folder.display()));
             return;
         }
         self.settings.game = Some(folder);
@@ -575,7 +575,7 @@ impl EditorState {
     pub fn remount(&mut self) {
         if let Some(folder) = self.settings.game.clone() {
             let (off, known) = (self.settings.organizer_off, self.settings.organizer.clone());
-            self.in_background("Reading the game's files", move || {
+            self.in_background("Loading game files", move || {
                 // each time: another profile may be chosen there now
                 use_organizer(&folder, if off { None } else { find_organizer(&folder, known.as_deref()) });
                 Done::Game(read_game(&folder).map(Box::new))
@@ -594,20 +594,20 @@ impl EditorState {
                 text.push_str(&format!("\nand {} more", all.len() - 4));
             }
             if !all.is_empty() {
-                self.tell(Tone::Bad, "Some files cannot be read and are left out", text);
+                self.tell(Tone::Bad, "Some game files could not be read", text);
             }
         }
         if self.told.0.as_ref() == Some(&folder) {
             return;
         }
         if !has_blse(&folder) {
-            self.tell(Tone::Info, "BLSE is not installed in this game", "You can work and save, but the game only uses mods with the Bloodlines Script Extender.");
+            self.tell(Tone::Info, "BLSE is not installed", "You can still edit and save, but the game requires Bloodlines Script Extender (BLSE) to load mods.");
         }
         if self.defs.classes.is_empty() {
             self.tell(
                 Tone::Info,
-                "The Bloodlines SDK is not in this game",
-                "The list of objects, their explanations and your own models need it. It is a free download: Help > Guide > Getting started says where, and where to put it.",
+                "Bloodlines SDK not found",
+                "Entity class definitions, property help, and model compiling require the Bloodlines SDK. See Help > User guide > Getting started for installation instructions.",
             );
         }
         self.told.0 = Some(folder);
@@ -641,7 +641,7 @@ impl EditorState {
 
     /// Reads everything written in the game, for searching.
     pub fn read_texts(&mut self) {
-        const WHAT: &str = "Reading the game's texts";
+        const WHAT: &str = "Indexing game files";
         if self.busy.as_deref() == Some(WHAT) {
             return;
         }
@@ -732,7 +732,7 @@ impl EditorState {
                 if let Some(map) = self.scene.loaded_map.clone() {
                     self.settings.opened_map(&map.name);
                     if !map.warnings.is_empty() {
-                        self.tell(Tone::Bad, "Some mod changes are not shown", map.warnings.join("\n"));
+                        self.tell(Tone::Bad, "Some mod overrides could not be loaded", map.warnings.join("\n"));
                     }
                     if let Some((front, camera)) = self.then_back.take() {
                         self.front = front;
@@ -751,11 +751,11 @@ impl EditorState {
                 self.catalog_number += 1;
             }
             Done::Source(file, Ok(source), then) => then(self, file, source),
-            Done::Source(_, Err(e), _) => self.tell(Tone::Bad, "This model cannot be brought in", e),
+            Done::Source(_, Err(e), _) => self.tell(Tone::Bad, "Failed to read model", e),
             Done::Model(made, after) => self.model_made(made, after),
             Done::Call(then) | Done::Quiet(then) => then(self),
-            Done::Game(Err(e)) => self.tell(Tone::Bad, "Cannot read the game's files", e),
-            Done::Map(Err(e)) => self.tell(Tone::Bad, "Cannot open the map", e),
+            Done::Game(Err(e)) => self.tell(Tone::Bad, "Failed to load game files", e),
+            Done::Map(Err(e)) => self.tell(Tone::Bad, "Failed to open map", e),
         }
     }
 
@@ -797,7 +797,7 @@ impl EditorState {
             let sound = ["mp3", "wav"].map(|e| format!("{}{e}", &path[..path.len() - 3])).into_iter().find(|p| self.vfs.get(p).is_some());
             match sound {
                 Some(sound) => self.open_voices(Some(&sound)),
-                None => self.tell(Tone::Info, "There is no sound to it", path.to_owned()),
+                None => self.tell(Tone::Info, "No matching audio file found", path.to_owned()),
             }
         } else if Doc::can_open(path) {
             self.open_doc(path);
@@ -839,7 +839,7 @@ impl EditorState {
     /// Shows a model alone; the map comes back with [`Self::close_model`].
     pub fn show_model(&mut self, path: &str) {
         let Some(model) = load_mdl(&self.vfs, path) else {
-            self.tell(Tone::Bad, "Cannot show this model", format!("{path} is damaged or its .vtx file is missing."));
+            self.tell(Tone::Bad, "Failed to load model", format!("{path} is invalid or missing its .vtx file."));
             return;
         };
         let mut scene = ProjectScene::default();
@@ -916,7 +916,7 @@ impl EditorState {
                     self.read_texts();
                 }
             }
-            Err(e) => self.tell(Tone::Bad, "Cannot open the file", e),
+            Err(e) => self.tell(Tone::Bad, "Failed to open file", e),
         }
     }
 
@@ -1005,17 +1005,17 @@ impl EditorState {
         let errors: Vec<String> = reports.iter().filter_map(|r| r.as_ref().err().cloned()).collect();
         if saved > 0 {
             if reports.first().is_some_and(|r| r.as_ref().is_ok_and(|r| r.path.components().any(|c| c.as_os_str() == "maps"))) {
-                notes.push("Load the map fresh to see it in the game: saves made on this map keep the old state.".into());
+                notes.push("Start a fresh visit to this map in-game to see changes (existing saves retain old map state).".into());
             }
             let mut said = HashSet::new();
             notes.retain(|n| said.insert(n.clone())); // the same for many files
-            self.tell(Tone::Good, format!("Saved {} into {folder}", plural(saved, "change")), notes.join("\n"));
+            self.tell(Tone::Good, format!("Saved {} to {folder}", plural(saved, "change")), notes.join("\n"));
         }
         if !broken.is_empty() {
-            self.tell(Tone::Bad, "Saved, but the game cannot run this script", broken.join("\n"));
+            self.tell(Tone::Bad, "Saved with script errors", broken.join("\n"));
         }
         if !errors.is_empty() {
-            self.tell(Tone::Bad, "Not everything was saved", errors.join("\n"));
+            self.tell(Tone::Bad, "Some changes could not be saved", errors.join("\n"));
         }
         if self.files.is_only_mine() {
             self.show_only_mine(true);
@@ -1154,7 +1154,7 @@ fn read_game(folder: &Path) -> Result<Game, String> {
     for (class, like) in new_items(&vfs) {
         let name = data(&class).and_then(|d| d.nodes().iter().find_map(|n| n.get("printname").map(str::to_owned))).unwrap_or_default();
         if let Some(base) = defs.get(&like).cloned() {
-            let help = format!("{name}. An item of a mod, that behaves like {like}.");
+            let help = format!("{name}. Custom mod item based on {like}.");
             defs.classes.insert(class.clone(), Class { name: class, help, ..base });
         }
     }

@@ -118,37 +118,37 @@ impl Connection {
     /// Why the game would not read this as meant, if so: commas separate the parts.
     pub fn problem(&self) -> Option<&'static str> {
         if [&self.target, &self.input, &self.parameter].iter().any(|p| p.contains(',')) {
-            return Some("There can be no comma in here: it would end the part.");
+            return Some("Commas are not allowed in target, input, or parameter fields.");
         }
         if [&self.target, &self.input, &self.parameter].iter().any(|p| p.contains('"')) {
-            return Some("There can be no \" in here.");
+            return Some("Double quotes (\") are not allowed in target, input, or parameter fields.");
         }
         if self.delay.parse::<f32>().is_err() {
-            return Some("The delay is a number of seconds.");
+            return Some("Delay must be a valid number of seconds.");
         }
         if self.target.is_empty() && self.script.is_empty() {
-            return Some("Pick an object, or add something that happens.");
+            return Some("Select a target entity or add an action.");
         }
         if !self.target.is_empty() && self.input.is_empty() {
-            return Some("Pick what the object should do.");
+            return Some("Select an input for the target entity.");
         }
         if [&self.condition, &self.script].iter().any(|p| unbalanced(p).is_some()) {
-            return Some("A bracket or a quote in the code is not closed.");
+            return Some("Unclosed bracket or quote in script/condition.");
         }
         let (condition, script) = (plain_quotes(&self.condition), plain_quotes(&self.script));
         if script.contains('"') || (self.written_script().starts_with(WRAP.0.trim_end_matches('\'')) && NOT_IN_CODE.iter().any(|n| condition.contains(n) || script.contains(n))) {
-            return Some("There can be no \", \\, $ or ''' in the code here.");
+            return Some("Code cannot contain \", \\, $, or ''' here.");
         }
         if !self.condition.is_empty() && !self.target.is_empty() {
             let known = input(&self.input);
             if self.target.starts_with('!') && !self.target.eq_ignore_ascii_case("!player") {
-                return Some("With a condition, the object has to be told by its name.");
+                return Some("Conditional outputs require an explicit entity targetname (not !self/!activator).");
             }
             if self.target.contains('\'') || self.parameter.contains('\'') {
-                return Some("With a condition, there can be no ' in here.");
+                return Some("Single quotes (') are not allowed in target or parameter when a condition is set.");
             }
             let Some((_, takes)) = known else {
-                return Some("The game cannot do this under a condition. Let a logic_relay do it: tell the relay to Trigger under the condition.");
+                return Some("This input cannot be called directly under a condition. Trigger a logic_relay instead.");
             };
             let value = &self.parameter;
             let wrong = match takes {
@@ -157,10 +157,10 @@ impl Connection {
                 _ => false,
             };
             if wrong && !value.is_empty() {
-                return Some("The value has to be a number.");
+                return Some("Parameter must be a number.");
             }
         }
-        self.too_long().then_some("This is too long for the game. Use two connections, or shorter names.")
+        self.too_long().then_some("Output exceeds the 255-character limit. Split it into two outputs or use shorter names.")
     }
 
     /// The game copies each part into 256 bytes without looking, and writes over other things if it is longer.
@@ -275,7 +275,7 @@ mod tests {
         let own = made("", "", "", "if G.x: f()", "").to_value();
         assert_eq!(Connection::parse(&own), Some(made("", "", "", "f()", "G.x")));
         let quotes = made("", "", "", "f(\"a\", 'b')", "G.x == \"it's\"");
-        assert_eq!(quotes.problem(), Some("There can be no \", \\, $ or ''' in the code here."));
+        assert_eq!(quotes.problem(), Some("Code cannot contain \", \\, $, or ''' here."));
         assert_eq!(Connection::parse(&Connection { condition: "1".into(), ..quotes }.to_value()).unwrap().script, "f('a', 'b')");
         let of_the_game = ",,,0,-1,setArea(\\\"chinatown\\\"),";
         let c = Connection::parse(of_the_game).unwrap();
@@ -290,12 +290,12 @@ mod tests {
     #[test]
     fn a_condition_needs_what_python_can_do() {
         let says = |c: Connection, what: &str| assert!(c.problem().is_some_and(|p| p.contains(what)), "{:?}", c.problem());
-        says(made("!self", "Kill", "", "", "G.x"), "name");
+        says(made("!self", "Kill", "", "", "G.x"), "targetname");
         says(made("a", "Skin", "1", "", "G.x"), "logic_relay");
         says(made("a", "FadeOut", "soon", "", "G.x"), "number");
-        says(made("a", "Open", "", "f((1)", ""), "closed");
-        says(made("a", "Open", "", &"f(); ".repeat(60), ""), "long");
-        says(made("", "", "", "", "G.x"), "Pick");
+        says(made("a", "Open", "", "f((1)", ""), "Unclosed");
+        says(made("a", "Open", "", &"f(); ".repeat(60), ""), "255-character");
+        says(made("", "", "", "", "G.x"), "Select");
         assert_eq!(made("!self", "Skin", "1", "", "").problem(), None);
     }
 
@@ -317,10 +317,10 @@ mod tests {
         let mut c = Connection::new();
         assert!(c.problem().is_some());
         c.target = "door".into();
-        assert!(c.problem().unwrap().contains("do"));
+        assert!(c.problem().unwrap().contains("input"));
         c.input = "Open".into();
         assert_eq!(c.problem(), None);
         c.parameter = "1, 2".into();
-        assert!(c.problem().unwrap().contains("comma"));
+        assert!(c.problem().unwrap().to_ascii_lowercase().contains("comma"));
     }
 }

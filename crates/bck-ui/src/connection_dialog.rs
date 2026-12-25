@@ -77,8 +77,8 @@ impl ConnectionEdit {
 
     fn problem(&self) -> Option<&'static str> {
         match self {
-            _ if self.value(WHEN).is_empty() => Some("Pick when it happens."),
-            _ if self.only_if.is_open() || self.does.is_open() => Some("Something in the lists is not filled in yet."),
+            _ if self.value(WHEN).is_empty() => Some("Select a trigger event."),
+            _ if self.only_if.is_open() || self.does.is_open() => Some("One or more condition/action fields are incomplete."),
             _ => self.connection().problem(),
         }
     }
@@ -123,7 +123,7 @@ impl EditorState {
                     .collect();
                 names.sort_by(|a, b| a.0.to_ascii_lowercase().cmp(&b.0.to_ascii_lowercase()));
                 names.dedup_by(|a, b| a.0.eq_ignore_ascii_case(&b.0));
-                names.extend(SPECIAL_TARGETS.map(|t| (t.to_owned(), "known when it happens".to_owned())));
+                names.extend(SPECIAL_TARGETS.map(|t| (t.to_owned(), "resolved at runtime".to_owned())));
                 names
             }
             INPUT => {
@@ -150,7 +150,7 @@ impl EditorState {
 /// When an output happens in plain words, else what the definitions say.
 fn output_words(name: &str, help: &str) -> String {
     let plain = crate::words::event(name);
-    if plain.starts_with("On") && !help.is_empty() { help.to_owned() } else { plain }
+    if plain.starts_with("On: ") && !help.is_empty() { help.to_owned() } else { plain }
 }
 
 pub fn view(s: &EditorState, k: &'static Kit, edit: &ConnectionEdit, layer: &mut Vec<El>) {
@@ -187,7 +187,7 @@ pub fn view(s: &EditorState, k: &'static Kit, edit: &ConnectionEdit, layer: &mut
                                 }
                             }
                         })
-                        .children(match i == WHEN && about.starts_with(['W', 'I', 'E', 'A']) && about.len() < 48 {
+                        .children(match i == WHEN && about.starts_with(['W', 'I', 'O', 'A']) && about.len() < 48 {
                             // plain words lead, the name the game has for it follows
                             true => [
                                 text(about.clone()).font(k.ty.ui_compact).color(k.c.text_base),
@@ -213,7 +213,7 @@ pub fn view(s: &EditorState, k: &'static Kit, edit: &ConnectionEdit, layer: &mut
         class.and_then(|c| c.output(edit.value(WHEN))).map(|o| output_words(&o.name, &o.help)).filter(|h| !h.is_empty())
     };
     let once = Checkbox::new(edit.once)
-        .label("Only the first time")
+        .label("Fire once only")
         .on_toggle(|s: &mut EditorState| {
             if let Some(e) = editing(s) {
                 e.once = !e.once;
@@ -225,30 +225,30 @@ pub fn view(s: &EditorState, k: &'static Kit, edit: &ConnectionEdit, layer: &mut
     let half = |e: El| e.flex_basis(0.0).grow(1.0).min_w(0.0);
     // open lists of choices belong over the window
     let mut above = Vec::new();
-    let mut body = col().w_full().gap(12.0).child(field(WHEN, "When", "Pick below, or type"));
+    let mut body = col().w_full().gap(12.0).child(field(WHEN, "Output event", "Select or type an event"));
     if let Some(help) = help.filter(|_| edit.active != WHEN) {
         body = body.child(hint(k, help));
     }
     body = body
         .child(steps::view(s, k, &edit.only_if, &mut above))
-        .child(field(TARGET, "Tell this object", "Its name"))
-        .child(field(INPUT, "To do this", "Open, Kill, Enable…"))
+        .child(field(TARGET, "Target entity", "Entity targetname"))
+        .child(field(INPUT, "Target input", "Open, Kill, Enable…"))
         .child(
             row()
                 .w_full()
                 .gap(12.0)
-                .child(half(field(PARAMETER, "With this value", "Usually empty")))
-                .child(half(field(DELAY, "After seconds", "0"))),
+                .child(half(field(PARAMETER, "Parameter", "Usually empty")))
+                .child(half(field(DELAY, "Delay (sec)", "0"))),
         )
         .child(steps::view(s, k, &edit.does, &mut above))
         .child(once);
     if edit.once && !edit.only_if.is_empty() {
-        body = body.child(hint(k, "It counts as the first time even if the condition is not true then."));
+        body = body.child(hint(k, "Note: counts as fired even if the condition fails."));
     }
     if let Some(problem) = problem {
         body = body.child(hint(k, problem));
     }
-    let title = if edit.index.is_some() { "Change connection" } else { "New connection" };
+    let title = if edit.index.is_some() { "Edit connection" } else { "New connection" };
     rune_kit::Dialog::new("connection", title)
         .open(true)
         .on_close(close)

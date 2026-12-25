@@ -61,11 +61,11 @@ impl Role {
 
     pub fn words(self) -> &'static str {
         match self {
-            Self::Ground => "lying around",
-            Self::Man => "in a man's hand",
-            Self::Woman => "in a woman's hand",
-            Self::Eyes => "through the player's eyes",
-            Self::Inventory => "in the inventory",
+            Self::Ground => "world/ground",
+            Self::Man => "male wield",
+            Self::Woman => "female wield",
+            Self::Eyes => "first-person viewmodel",
+            Self::Inventory => "inventory",
         }
     }
 }
@@ -246,7 +246,7 @@ impl Weapon {
         let path = |role: Role| models.iter().find(|m| m.0 == role).map(|m| m.1.replace('\\', "/").to_ascii_lowercase());
         // what nobody holds lies around at least
         let hand = [Role::Man, Role::Woman, Role::Ground].into_iter().find_map(|r| Some((r, read_model(vfs, &path(r)?)?)));
-        let (hand, (model, _)) = hand.ok_or("This item has no model to take the place of.")?;
+        let (hand, (model, _)) = hand.ok_or("This item has no model to replace.")?;
         let held = main_bone(&model);
         let to_bone = model.bones.get(held).map_or(Affine3A::IDENTITY, |b| b.from_model);
         let mut bones = vec![held];
@@ -407,15 +407,15 @@ pub fn import_weapon(vfs: &VirtualFs, compiler: &Path, source: &Source, weapon: 
         if !solid {
             new[at].1 = graft(&place.mdl, &new[at].1)?;
         } else if !new.iter().any(|f| f.0.ends_with(".phy")) {
-            notes.push("On the ground it has no solid shape, so it may fall through the floor.".into());
+            notes.push("The world model has no collision mesh (.phy), so it may fall through floors.".into());
         }
         let vtx = new.iter().find(|f| f.0.ends_with(".dx80.vtx")).map(|f| f.1.clone()).unwrap_or_default();
-        MdlModel::parse(&new[at].1, &vtx).map_err(|e| format!("The model {} came out wrong: {e}", place.role.words()))?;
+        MdlModel::parse(&new[at].1, &vtx).map_err(|e| format!("Failed to compile {} model: {e}", place.role.words()))?;
         files.extend(new);
         models.push((place.role, model_path(&whole)));
     }
     for role in &weapon.left {
-        notes.push(format!("The model {} stays as it was: it is too different from the others.", role.words()));
+        notes.push(format!("Kept vanilla {} model (its geometry differs too much from the base model).", role.words()));
     }
     let (picture, new) = icon_files(&icon(vfs, source, weapon, hold), name);
     files.extend(new);

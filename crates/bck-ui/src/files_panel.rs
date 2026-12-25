@@ -194,7 +194,7 @@ pub fn size_text(bytes: u64) -> String {
 
 pub fn view(s: &EditorState, k: &'static Kit) -> El {
     if s.vfs.is_empty() {
-        return empty(k, "No game folder yet", "Choose it with File > Choose game folder.");
+        return empty(k, "No game folder set", "Select one via File > Choose game folder.");
     }
     let categories = row().w_full().gap(2.0).children(Category::SHOWN.map(|(category, label)| {
         theme::chip(k, label, s.files.category == category, move |s, _| {
@@ -229,8 +229,8 @@ pub fn view(s: &EditorState, k: &'static Kit) -> El {
         let label = format!("Only {}", s.settings.mod_folder);
         count_row = count_row.child(theme::chip(k, &label, s.files.mine.is_some(), |s, _| s.show_only_mine(s.files.mine.is_none())));
     }
-    let nothing = if s.files.mine.is_some() { "Your mod changes no such file yet." } else { "No file path has all these words." };
-    let body = if s.files.shown == 0 { empty(k, "Nothing found", nothing) } else { tree };
+    let nothing = if s.files.mine.is_some() { "Your mod does not modify any matching files yet." } else { "No files match your filter." };
+    let body = if s.files.shown == 0 { empty(k, "No matches", nothing) } else { tree };
     col()
         .key("files-panel")
         .w_full()
@@ -256,9 +256,9 @@ pub fn details(s: &EditorState, k: &'static Kit) -> El {
         .child(col().w_full().child(heading(k, name)).child(hint(k, f.path.clone())))
         .child(actions(s, k, &f.path))
         .child(line(k));
-    let mut facts = col().w_full().gap(4.0).child(fact("Comes from", f.source.clone())).child(fact("File size", size_text(f.size)));
+    let mut facts = col().w_full().gap(4.0).child(fact("Source", f.source.clone())).child(fact("Size", size_text(f.size)));
     if f.replaces > 0 {
-        facts = facts.child(fact("Replaces", format!("{} older version{}", f.replaces, if f.replaces == 1 { "" } else { "s" })));
+        facts = facts.child(fact("Overrides", format!("{} earlier version{}", f.replaces, if f.replaces == 1 { "" } else { "s" })));
     }
     for (label, value) in &f.facts {
         facts = facts.child(fact(label, value.clone()));
@@ -270,7 +270,7 @@ pub fn details(s: &EditorState, k: &'static Kit) -> El {
     if let Some((texture, Some((pixels, size)))) = &f.texture {
         body = body.child(crate::picture_dialog::shown(k, pixels, *size, 250.0));
         if !f.path.to_ascii_lowercase().ends_with(".tth") {
-            body = body.child(hint(k, format!("The texture {texture}")));
+            body = body.child(hint(k, format!("Texture: {texture}")));
         }
     }
     let is_open = s.front_doc().is_some_and(|d| d.path().eq_ignore_ascii_case(&f.path));
@@ -319,36 +319,36 @@ fn actions(s: &EditorState, k: &Kit, path: &str) -> El {
     if path.to_ascii_lowercase().ends_with(".mdl") {
         let p = path.to_owned();
         let save = move |s: &mut EditorState, tx: &mut Tx| crate::look_dialog::choose_place(s, tx, crate::look_dialog::Export::Model(p.clone()));
-        out = out.child(button("Save for Blender…", false, Box::new(save)));
+        out = out.child(button("Export for Blender…", false, Box::new(save)));
         if bck_import::Body::is_one(&path.to_ascii_lowercase()) {
             let p = path.to_owned();
-            out = out.child(button("Own model…", false, Box::new(move |s, tx| crate::body_dialog::choose_body(s, tx, p.clone(), crate::import_dialog::After::Character(None)))));
+            out = out.child(button("Import model…", false, Box::new(move |s, tx| crate::body_dialog::choose_body(s, tx, p.clone(), crate::import_dialog::After::Character(None)))));
         }
     }
     if let Some((texture, Some(_))) = s.files.selected.as_ref().and_then(|f| f.texture.as_ref()) {
         let (one, two) = (texture.clone(), texture.clone());
-        out = out.child(button("Save as PNG…", false, Box::new(move |_, tx| crate::picture_dialog::choose_place(tx, one.clone()))));
+        out = out.child(button("Export PNG…", false, Box::new(move |_, tx| crate::picture_dialog::choose_place(tx, one.clone()))));
         let own = move |_: &mut EditorState, tx: &mut Tx| {
             let texture = two.clone();
             crate::picture_dialog::choose_picture(tx, move |s, file| s.bring_picture(file, To::Texture(texture)));
         };
-        out = out.child(button("Own picture…", false, Box::new(own)));
+        out = out.child(button("Replace texture…", false, Box::new(own)));
         if s.has_own_picture(texture) {
             let texture = texture.clone();
-            out = out.child(button("Back to the game's", false, Box::new(move |s, _| s.take_picture_away(&texture))));
+            out = out.child(button("Revert to vanilla", false, Box::new(move |s, _| s.take_picture_away(&texture))));
         }
     }
     if let Some(class) = item_class_of(path) {
         let class_name = class.clone();
         let make = move |s: &mut EditorState, _: &mut Tx| s.dialog = Some(Dialog::new_item(s, &class));
-        out = out.child(button("New item from this…", false, Box::new(make)));
+        out = out.child(button("Clone item…", false, Box::new(make)));
         let item = class_name;
-        out = out.child(button("Sell it…", false, Box::new(move |s, _| s.choose_merchant(&item))));
+        out = out.child(button("Add to merchant…", false, Box::new(move |s, _| s.choose_merchant(&item))));
     }
     let p = path.to_owned();
     let words = search_words(path);
     if !words.is_empty() {
-        out = out.child(button("Where is it used", false, Box::new(move |s, _| s.find_in_game(Some(&words)))));
+        out = out.child(button("Find references", false, Box::new(move |s, _| s.find_in_game(Some(&words)))));
     }
     out.child(button("Copy path", false, Box::new(move |_, tx| tx.copy(p.clone()))))
 }

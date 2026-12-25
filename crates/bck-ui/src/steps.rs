@@ -147,7 +147,7 @@ fn shown(catalog: Option<&Catalog>, piece: &Piece, slot: usize) -> String {
         Some(Slot::Stage) => {
             let quest = catalog.and_then(|c| c.quest(&piece.values()[0]));
             let stage = quest.and_then(|q| q.stages.iter().find(|s| s.value == value));
-            stage.map(|s| format!("{value}: {}", s.name)).or_else(|| (value == "0").then(|| "0: not begun".into()))
+            stage.map(|s| format!("{value}: {}", s.name)).or_else(|| (value == "0").then(|| "0: not started".into()))
         }
         Some(Slot::Reward) => catalog.and_then(|c| c.rewards.iter().find(|r| r.value == value)).map(|r| r.name.clone()),
         Some(Slot::Compare) => Some(word(&COMPARE, value).to_owned()),
@@ -162,8 +162,8 @@ fn shown(catalog: Option<&Catalog>, piece: &Piece, slot: usize) -> String {
 /// `F_Seduction` is only for a female player character.
 fn skill_name(value: &str) -> String {
     match value.split_once('_') {
-        Some(("F", skill)) => format!("{skill} (woman)"),
-        Some(("M", skill)) => format!("{skill} (man)"),
+        Some(("F", skill)) => format!("{skill} (female)"),
+        Some(("M", skill)) => format!("{skill} (male)"),
         _ => value.to_owned(),
     }
 }
@@ -193,7 +193,7 @@ pub fn connection_in_words(catalog: Option<&Catalog>, c: &Connection) -> String 
         (false, false) => format!("{told}\n{also}"),
     };
     if !c.condition.is_empty() {
-        out.push_str(&format!("\nOnly if: {}", words(List::EventConditions, &c.condition)));
+        out.push_str(&format!("\nIf: {}", words(List::EventConditions, &c.condition)));
     }
     out
 }
@@ -263,7 +263,7 @@ pub(crate) fn dropdown(
 /// What a value looks like that is chosen, not typed.
 fn field(k: &Kit, shown: String) -> El {
     let color = if shown.is_empty() { k.c.text_faint } else { k.c.text_base };
-    let shown = if shown.is_empty() { "Choose…".to_owned() } else { shown };
+    let shown = if shown.is_empty() { "Select…".to_owned() } else { shown };
     theme::well(k, row())
         .grow(1.0)
         .flex_basis(0.0)
@@ -277,11 +277,11 @@ fn field(k: &Kit, shown: String) -> El {
 
 fn group(list: List, id: &str) -> &'static str {
     match (list, id) {
-        (_, "shop" | "give" | "take" | "ammo" | "pay" | "charge" | "has" | "lacks" | "money") => "Items and money",
-        (_, "quest" | "reward" | "remember" | "count" | "countdown" | "trigger" | "remembered" | "dead" | "alive") => "Story",
-        (_, "mood" | "attack" | "flee") => "This character",
-        (_, "first" | "again" | "turn") => "This talk",
-        _ => "The player",
+        (_, "shop" | "give" | "take" | "ammo" | "pay" | "charge" | "has" | "lacks" | "money") => "Items & Money",
+        (_, "quest" | "reward" | "remember" | "count" | "countdown" | "trigger" | "remembered" | "dead" | "alive") => "Quests & State",
+        (_, "mood" | "attack" | "flee") => "NPC",
+        (_, "first" | "again" | "turn") => "Dialogue",
+        _ => "Player",
     }
 }
 
@@ -289,11 +289,11 @@ fn group(list: List, id: &str) -> &'static str {
 pub fn view(s: &EditorState, k: &'static Kit, steps: &Steps, layer: &mut Vec<El>) -> El {
     let list = steps.list;
     let (title, about) = match list {
-        List::Actions => ("What happens", "What the game does when this is said"),
-        List::Conditions => ("Only if", "All of these have to be true, or the line is not there"),
-        List::EventActions => ("What else happens", "To the player and the story, at the same time"),
-        List::EventConditions => ("Only if", "All of these have to be true at that moment, or nothing happens"),
-        List::QuestActions => ("What happens", "When the quest gets to this stage"),
+        List::Actions => ("Actions", "Executed when this line is spoken"),
+        List::Conditions => ("Conditions", "All must be true for this line to appear"),
+        List::EventActions => ("Additional actions", "Run alongside this output"),
+        List::EventConditions => ("Conditions", "All must be true for this output to fire"),
+        List::QuestActions => ("Actions", "Executed when the quest reaches this stage"),
     };
     let mut out = col().w_full().gap(4.0).child(muted(k, title).help(about));
     for (i, piece) in steps.pieces.iter().enumerate() {
@@ -306,7 +306,7 @@ pub fn view(s: &EditorState, k: &'static Kit, steps: &Steps, layer: &mut Vec<El>
         // the headings in the order of their first entry
         let order: Vec<String> = all.iter().map(|a| a.2.clone()).collect();
         all.sort_by_key(|a| order.iter().position(|g| *g == a.2));
-        all.push((CODE.into(), "Something else, as code".into(), "Other".into()));
+        all.push((CODE.into(), "Custom Python code".into(), "Other".into()));
         all
     };
     if list == List::Conditions && !can_add(list, &steps.pieces, "has") {
@@ -404,7 +404,7 @@ fn piece_view(s: &EditorState, k: &'static Kit, steps: &Steps, i: usize, piece: 
                 s.dialog = Some(Dialog::Step(PickStep { list, piece: i, slot, search: TextEdit::default(), back }));
             };
             match glyph {
-                true => icon_button(k, &key("pick", slot), &glyphs::FOLDER, "Choose from a list", open),
+                true => icon_button(k, &key("pick", slot), &glyphs::FOLDER, "Browse", open),
                 false => field(k, now.clone()).key(key("pick", slot)).on_press(open).child(theme::glyph(&glyphs::CHEVRON_RIGHT, 12.0, k.c.icon_faint)),
             }
         };
@@ -412,7 +412,7 @@ fn piece_view(s: &EditorState, k: &'static Kit, steps: &Steps, i: usize, piece: 
             Slot::Item | Slot::Quest | Slot::Reward => (pick(false), true),
             Slot::Stage => (pick(false), false),
             Slot::Memory | Slot::Object => {
-                let field = input(slot).width(None).placeholder(if *kind == Slot::Memory { "A name of your own" } else { "Its name in the map" });
+                let field = input(slot).width(None).placeholder(if *kind == Slot::Memory { "Variable name" } else { "Entity targetname" });
                 let field = el().grow(1.0).flex_basis(0.0).min_w(0.0).child(field.build(k).key(key("slot", slot)));
                 // its number fits beside the name
                 let alone = phrase.slots.get(1).is_none_or(|s| s.0 != Slot::Number);
@@ -445,12 +445,12 @@ fn piece_view(s: &EditorState, k: &'static Kit, steps: &Steps, i: usize, piece: 
     if piece.is_open() {
         let what = phrase.slots.iter().zip(piece.values()).find(|(_, v)| v.is_empty()).map(|(s, _)| s.0);
         let note = match what {
-            Some(Slot::Item) => "Choose the item.",
-            Some(Slot::Quest) => "Choose the quest.",
-            Some(Slot::Reward) => "Choose how much.",
-            Some(Slot::Memory) => "Give it a name.",
-            Some(Slot::Object) => "Which one?",
-            _ => "Fill in the number.",
+            Some(Slot::Item) => "Select an item.",
+            Some(Slot::Quest) => "Select a quest.",
+            Some(Slot::Reward) => "Select an XP reward.",
+            Some(Slot::Memory) => "Enter a variable name.",
+            Some(Slot::Object) => "Enter an entity name.",
+            _ => "Enter a number.",
         };
         out = out.child(text(note).font(k.ty.small).color(k.c.warning.fg));
     }
@@ -465,7 +465,7 @@ fn moods(none: Option<&str>) -> Vec<(String, String, String)> {
 
 /// The mood of a character's line.
 pub fn mood_view(s: &EditorState, k: &'static Kit, mood: Option<(String, String)>, layer: &mut Vec<El>) -> El {
-    const AS_BEFORE: &str = "As before";
+    const AS_BEFORE: &str = "Unchanged";
     let now = mood.as_ref().map(|(name, n)| format!("{name}|{n}")).unwrap_or_default();
     let shown = mood.map_or(AS_BEFORE.into(), |(name, n)| mood_name(&name, &n));
     let picked = |s: &mut EditorState, mood: &str| {
@@ -474,7 +474,7 @@ pub fn mood_view(s: &EditorState, k: &'static Kit, mood: Option<(String, String)
         }
     };
     let drop = dropdown(s, k, "line-mood".into(), "Mood", shown, Some(&now), || moods(Some(AS_BEFORE)), picked, layer);
-    col().w_full().gap(4.0).child(muted(k, "Mood").help("Face and gestures from this line on, until something changes it")).child(row().w_full().child(drop.fill(k.c.layer_01)))
+    col().w_full().gap(4.0).child(muted(k, "Mood").help("Facial expression and gestures from this line onward")).child(row().w_full().child(drop.fill(k.c.layer_01)))
 }
 
 // -------------------------------------------------------------------------------- the pick list
@@ -534,19 +534,19 @@ fn entries(s: &EditorState, pick: &PickStep) -> (&'static str, Vec<Entry>) {
     let empty = Catalog::default();
     let catalog = s.catalog.as_deref().unwrap_or(&empty);
     match kind {
-        Slot::Quest => ("Which quest?", catalog.quests.iter().map(|q| entry(&q.title, &q.name, &q.area)).collect()),
+        Slot::Quest => ("Select quest", catalog.quests.iter().map(|q| entry(&q.title, &q.name, &q.area)).collect()),
         Slot::Stage => {
             let stages = catalog.quest(&piece.values()[0]).map(|q| q.stages.as_slice()).unwrap_or_default();
-            let zero = (!pick.list.is_actions()).then(|| entry("0", "Not begun", ""));
+            let zero = (!pick.list.is_actions()).then(|| entry("0", "Not started", ""));
             let named = stages.iter().map(|s| Entry { name: format!("{}  {}", s.value, s.name), ..s.clone() });
-            ("Which stage?", zero.into_iter().chain(named).collect())
+            ("Select stage", zero.into_iter().chain(named).collect())
         }
-        Slot::Reward => ("How much experience?", catalog.rewards.clone()),
+        Slot::Reward => ("Select XP reward", catalog.rewards.clone()),
         Slot::Memory => {
             // this conversation's or map's own first
             let (own, place): (Vec<String>, &str) = match s.front_doc() {
                 Some(Doc::Dialogue(doc)) if !pick.list.is_event() => {
-                    (doc.file.rows.iter().flat_map(|r| [r.condition(), r.action()]).map(str::to_owned).collect(), "in this conversation")
+                    (doc.file.rows.iter().flat_map(|r| [r.condition(), r.action()]).map(str::to_owned).collect(), "in this dialogue")
                 }
                 _ => {
                     let all = s.map_scene().active_entities().flat_map(|(_, e)| e.connections()).flat_map(|c| [c.2.condition, c.2.script]);
@@ -562,7 +562,7 @@ fn entries(s: &EditorState, pick: &PickStep) -> (&'static str, Vec<Entry>) {
             let others = catalog.names.iter().filter(|(n, _)| !all.iter().any(|e| e.value == **n));
             let others: Vec<Entry> = others.map(|(n, count)| entry(n, n, &format!("used {}", plural(*count, "time")))).collect();
             all.extend(others);
-            ("Which name?", all)
+            ("Select variable", all)
         }
         Slot::Object => {
             let named = s.map_scene().active_entities().filter(|(_, e)| !e.name.is_empty());
@@ -570,13 +570,13 @@ fn entries(s: &EditorState, pick: &PickStep) -> (&'static str, Vec<Entry>) {
             let mut all: Vec<Entry> = named.filter(|(_, e)| wanted(&e.classname)).map(|(_, e)| entry(&e.name, &e.name, &e.classname)).collect();
             all.sort_by(|a, b| a.value.cmp(&b.value));
             all.dedup_by(|a, b| a.value == b.value);
-            ("Which object of the open map?", all)
+            ("Select entity in current map", all)
         }
         _ if piece.is("ammo") => {
             let gun = |e: &&Entry| catalog.item_kinds.get(&e.value) == Some(&ItemKind::Gun);
-            ("For which weapon?", catalog.items.iter().filter(gun).cloned().collect())
+            ("Select weapon", catalog.items.iter().filter(gun).cloned().collect())
         }
-        _ => ("Which item?", catalog.items.clone()),
+        _ => ("Select item", catalog.items.clone()),
     }
 }
 
@@ -610,12 +610,12 @@ pub fn pick_view(s: &EditorState, k: &'static Kit, pick: &PickStep, layer: &mut 
                 .child(muted(k, e.about.clone()).color(k.c.text_faint)),
         );
     }
-    if nothing_at_all && title.contains("open map") {
-        list = list.child(empty(k, "Nothing to choose from", "Open the map it is in, or type its name."));
+    if nothing_at_all && title.contains("current map") {
+        list = list.child(empty(k, "No matching entities", "Open the map containing the entity, or enter its targetname."));
     } else if all.is_empty() {
-        list = list.child(empty(k, "Nothing found", "Nothing has all these words."));
+        list = list.child(empty(k, "No matches", "No entries match your search."));
     } else if all.len() > SHOWN {
-        list = list.child(muted(k, format!("{} more: type another word to narrow it down.", theme::count(all.len() - SHOWN))).px(8.0).py(6.0));
+        list = list.child(muted(k, format!("{} more. Type more to filter.", theme::count(all.len() - SHOWN))).px(8.0).py(6.0));
     }
     rune_kit::Dialog::new("pick-step", title)
         .open(true)

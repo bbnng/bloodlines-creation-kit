@@ -156,21 +156,21 @@ pub fn view(doc: &ScriptsDoc, s: &EditorState, k: &'static Kit) -> El {
     };
     let folder = s.settings.mod_folder.trim();
     let note = match s.unsaved() {
-        0 => "Scripts, and the code in conversations, connections and quests.".to_owned(),
-        n => format!("What is saved: {} not looked at.", if n == 1 { "1 change is".to_owned() } else { format!("{} are", plural(n, "change")) }),
+        0 => "Checks Python files plus inline code in dialogues, connections, and quests.".to_owned(),
+        n => format!("Showing saved files only ({} unsaved).", plural(n, "change")),
     };
     let mut top = row().w_full().px(PAD).py(8.0).gap(2.0).center_y().child(muted(k, note).truncate()).child(el().grow(1.0));
     let Some(scripts) = &s.scripts else {
-        let body = theme::blank(k, &rune_kit::glyphs::FILE_CODE, "Looking through the scripts…", "This takes a moment.");
+        let body = theme::blank(k, &rune_kit::glyphs::FILE_CODE, "Checking scripts…", "This takes a moment.");
         return col().key("scripts").w_full().h_full().fill(k.c.page).child(top).child(line(k)).child(body);
     };
     if !folder.is_empty() {
         let own = scripts.problems.iter().filter(|p| p.own).count();
-        top = top.child(chip(format!("From {folder} {}", count(own)), true)).child(chip(format!("All {}", count(scripts.problems.len())), false).help("Also the mistakes the game and other mods have"));
+        top = top.child(chip(format!("{folder} {}", count(own)), true)).child(chip(format!("All {}", count(scripts.problems.len())), false).help("Include vanilla game and other mod script warnings"));
     }
     let body = if doc.rows.is_empty() {
-        let what = if doc.only_mine { "Your mod's scripts have no mistake this check can see." } else { "The scripts have no mistake this check can see." };
-        theme::blank(k, &rune_kit::glyphs::CIRCLE_CHECK, "Nothing wrong", what)
+        let what = if doc.only_mine { "No script issues found in your mod." } else { "No script issues found." };
+        theme::blank(k, &rune_kit::glyphs::CIRCLE_CHECK, "No issues", what)
     } else {
         let rows = col().key("script-rows").w_full().px(8.0).pb(8.0).growth(GrowthSpec::default()).virtual_rows(
             doc.rows.len(),

@@ -309,7 +309,7 @@ impl EditorState {
                 d.ask_for_text();
                 self.quest_search = TextEdit::default();
             }
-            None => self.tell(Tone::Bad, "The quest was not made", "Its name has something the file cannot hold."),
+            None => self.tell(Tone::Bad, "Could not create quest", "The quest name contains unsupported characters."),
         }
     }
 
@@ -347,7 +347,7 @@ pub fn place_words(s: &EditorState, texts: &GameText, found: Found) -> (&'static
 pub fn view(doc: &DataDoc, pane: &QuestPane, s: &EditorState, k: &'static Kit) -> El {
     let top = row().w_full().px(PAD).py(8.0).gap(12.0).center_y();
     if pane.as_entries {
-        let bar = top.child(hint(k, "The file as it is, for what the quest window does not show.").grow(1.0).min_w(0.0)).child(faces(true));
+        let bar = top.child(hint(k, "Raw key-value entries for fields not shown in the quest editor.").grow(1.0).min_w(0.0)).child(faces(true));
         return col().w_full().h_full().child(bar).child(line(k)).child(el().w_full().grow(1.0).min_h(0.0).child(crate::data_doc::entries_view(doc, k)));
     }
     let search = theme::search(&s.quest_search, "Search quests")
@@ -417,8 +417,8 @@ fn quest_list(doc: &DataDoc, s: &EditorState, k: &'static Kit) -> El {
     }
     if rows.is_empty() {
         return match s.catalog.is_some() {
-            true => theme::empty(k, "Nothing found", "No quest has all these words in its name or journal."),
-            false => theme::empty(k, "Reading the quests…", ""),
+            true => theme::empty(k, "No matches", "No quests match your search."),
+            false => theme::empty(k, "Loading quests…", ""),
         };
     }
     let keys: Vec<String> = rows.iter().map(|r| if r.2.is_some() { format!("quest-{}", r.0) } else { format!("area-{}", r.0) }).collect();
@@ -485,7 +485,7 @@ fn kind_color(k: &Kit, kind: StageKind) -> rune::Color {
 }
 
 fn stages(doc: &DataDoc, pane: &QuestPane, s: &EditorState, k: &'static Kit) -> El {
-    let Some((place, chosen)) = doc.chosen() else { return theme::empty(k, "No quest chosen", "Pick one in the list, or make a new one.") };
+    let Some((place, chosen)) = doc.chosen() else { return theme::empty(k, "No quest selected", "Select a quest from the list or create a new one.") };
     let Some(quest) = doc.quest() else { return el() };
     let title = quest.get("Title").unwrap_or_default();
     let name = Some(shown(quest.get("DisplayName").unwrap_or_default())).filter(|n| !n.trim().is_empty()).unwrap_or_else(|| title.to_owned());
@@ -523,16 +523,16 @@ fn stages(doc: &DataDoc, pane: &QuestPane, s: &EditorState, k: &'static Kit) -> 
             if set.len() > shown {
                 places = places.child(note(format!("and {} more", set.len() - shown)));
             } else if set.is_empty() {
-                places = places.child(note("Nothing in the game moves the quest here.".into()));
+                places = places.child(note("No triggers set this stage yet.".into()));
             }
             card = card.child(places);
         }
         out = out.child(card);
     }
     if s.texts.is_none() {
-        out = out.child(muted(k, "Looking for the places that move it on…"));
+        out = out.child(muted(k, "Scanning references…"));
     }
-    let add = Button::new("Add a stage").control_size(ControlSize::Small).disabled(count >= MOST_STAGES).on_press(with_front(DataDoc::new_stage));
+    let add = Button::new("Add stage").control_size(ControlSize::Small).disabled(count >= MOST_STAGES).on_press(with_front(DataDoc::new_stage));
     out.child(row().w_full().child(add.build(k).key("add-stage")))
 }
 
@@ -546,12 +546,12 @@ fn stage_card(k: &'static Kit, pane: &QuestPane, doc: &DataDoc, place: [usize; 3
         .gap(8.0)
         .child(el().size(20.0, 20.0).center().radius(10.0).fill(k.c.layer_03).child(muted(k, n.to_string()).color(if changed { k.c.warning.fg } else { k.c.text_base })));
     head = head.child(match said.trim().is_empty() {
-        true => muted(k, "No text for the journal yet").pt(1.0).grow(1.0).min_w(0.0),
+        true => muted(k, "No journal text yet").pt(1.0).grow(1.0).min_w(0.0),
         false => text(said).font(k.ty.ui_compact).color(k.c.text_base).wrap_anywhere().pt(1.0).grow(1.0).flex_basis(0.0).min_w(0.0),
     });
     let mut tags = row().gap(4.0);
     if points > 0 {
-        tags = tags.child(tag(k, plural(points as usize, "point"), k.c.text_muted).help("Experience"));
+        tags = tags.child(tag(k, format!("{points} XP"), k.c.text_muted).help("Experience reward"));
     }
     if money > 0 {
         tags = tags.child(tag(k, format!("${money}"), k.c.text_muted));
@@ -580,7 +580,7 @@ fn stage_card(k: &'static Kit, pane: &QuestPane, doc: &DataDoc, place: [usize; 3
 
 /// The right panel: the chosen stage, or the quest itself.
 pub fn side_view(doc: &DataDoc, pane: &QuestPane, s: &EditorState, k: &'static Kit, layer: &mut Vec<El>) -> El {
-    let Some(quest) = doc.quest() else { return col().child(heading(k, "No quest chosen")) };
+    let Some(quest) = doc.quest() else { return col().child(heading(k, "No quest selected")) };
     let title = quest.get("Title").unwrap_or_default();
     let uses: Vec<&QuestUse> = s.uses_of(title).collect();
     let trash = |help: &str| icon_button(k, "remove-quest", &theme::TRASH, help, |s, _| remove(s));
@@ -599,18 +599,18 @@ pub fn side_view(doc: &DataDoc, pane: &QuestPane, s: &EditorState, k: &'static K
             .build(k)
             .key("quest-name");
         let out = col()
-            .child(head("Quest".into(), plural(stages_of(quest).count(), "stage"), Some(trash("Remove this quest"))))
-            .child(labeled("Name", "The heading in the journal", name))
+            .child(head("Quest".into(), plural(stages_of(quest).count(), "stage"), Some(trash("Delete quest"))))
+            .child(labeled("Display name", "Quest heading shown in the journal", name))
             .children(problem)
-            .child(labeled("Title in scripts", "Saved games know the quest by it, so it stays as it is", text(title.to_owned()).font(k.ty.ui_compact).color(k.c.text_base).selectable(true).wrap_anywhere()))
-            .child(hint(k, "Pick a stage to change its text and what it gives."));
+            .child(labeled("Quest ID", "Used in scripts and saved games; cannot be renamed", text(title.to_owned()).font(k.ty.ui_compact).color(k.c.text_base).selectable(true).wrap_anywhere()))
+            .child(hint(k, "Select a stage to edit its journal entry and rewards."));
         let loose: Vec<_> = uses.into_iter().filter(|u| u.stage.is_none()).collect();
-        return if loose.is_empty() { out } else { out.child(line(k)).child(places(s, k, "Scripts that look at its stage", "", &loose)) };
+        return if loose.is_empty() { out } else { out.child(line(k)).child(places(s, k, "Other script references", "", &loose)) };
     };
     let last = n == stages_of(quest).count();
     let area = TextArea::new(&pane.fields[TEXT])
-        .label("In the journal")
-        .placeholder("What the player reads")
+        .label("Journal entry")
+        .placeholder("Text shown in the player's quest log")
         .width(None)
         .auto_grow(3, 12)
         .on_edit_opt(|s: &mut EditorState| self::pane(s).map(|p| &mut p.fields[TEXT]))
@@ -619,7 +619,7 @@ pub fn side_view(doc: &DataDoc, pane: &QuestPane, s: &EditorState, k: &'static K
         .key("stage-text");
     let kind = StageKind::of(stage);
     let kinds = SegmentedControl::new(&StageKind::ALL.map(StageKind::label), StageKind::ALL.iter().position(|o| *o == kind))
-        .label("The quest")
+        .label("Status")
         .width(None)
         .on_pick(|s: &mut EditorState, i, _| {
             if let Some(d) = front(s) {
@@ -642,22 +642,22 @@ pub fn side_view(doc: &DataDoc, pane: &QuestPane, s: &EditorState, k: &'static K
     let gives = row()
         .w_full()
         .gap(8.0)
-        .child(half(labeled("Experience points", "The player gets them once", amount(POINTS, "stage-points", "Experience points"))))
-        .child(half(labeled("Money", "In dollars", amount(MONEY, "stage-money", "Money"))));
+        .child(half(labeled("XP reward", "Awarded once per playthrough", amount(POINTS, "stage-points", "XP reward"))))
+        .child(half(labeled("Money ($)", "Cash reward in dollars", amount(MONEY, "stage-money", "Money ($)"))));
     let number = u32::try_from(n).ok();
     let (set, asked): (Vec<_>, Vec<_>) = uses.into_iter().filter(|u| u.stage == number).partition(|u| u.sets);
     let mut out = col()
-        .child(head(format!("Stage {n}"), shown(quest.get("DisplayName").unwrap_or(title)), last.then(|| trash("Remove this stage"))))
-        .child(labeled("In the journal", "The player reads it once the quest is here", area))
+        .child(head(format!("Stage {n}"), shown(quest.get("DisplayName").unwrap_or(title)), last.then(|| trash("Delete stage"))))
+        .child(labeled("Journal entry", "Log text shown when this stage is reached", area))
         .children(problem)
-        .child(labeled("The quest", "Where it stands in the journal from now on", kinds))
+        .child(labeled("Status", "Controls whether the quest stays active or completes", kinds))
         .child(gives)
         .child(steps::view(s, k, &pane.does, layer));
     if s.texts.is_some() {
-        let nothing = "Nothing yet. Pick \"Move a quest on\" in a reply of a conversation, or in a connection of a map. It shows here once it is saved.";
-        out = out.child(line(k)).child(places(s, k, "Moved here by", nothing, &set));
+        let nothing = "None yet. Use Actions > Set quest stage in a dialogue reply or map connection, then save.";
+        out = out.child(line(k)).child(places(s, k, "Triggered by", nothing, &set));
         if !asked.is_empty() {
-            out = out.child(places(s, k, "Asked for by", "", &asked));
+            out = out.child(places(s, k, "Checked by", "", &asked));
         }
     }
     out
@@ -698,7 +698,7 @@ fn remove(s: &mut EditorState) {
     let left = s.uses_of(&title).filter(|u| stage.is_none() || (u.sets && u.stage == stage)).count();
     if left > 0 {
         let what = if stage.is_some() { "stage" } else { "quest" };
-        s.tell(Tone::Info, format!("{} still know this {what}", plural(left, "place")), "They will do nothing now. Undo brings it back (Ctrl+Z).");
+        s.tell(Tone::Info, format!("{} still reference this {what}", plural(left, "place")), "Those triggers will now do nothing. Press Ctrl+Z to undo.");
     }
 }
 
@@ -706,7 +706,7 @@ fn remove(s: &mut EditorState) {
 pub fn new_quest(k: &'static Kit, name: &TextEdit, area: usize, layer: &mut Vec<El>) {
     let field = TextInput::new(name)
         .label("Name")
-        .placeholder("As the journal shows it")
+        .placeholder("Quest title shown in the journal")
         .width(None)
         .on_edit_opt(|s: &mut EditorState| match &mut s.dialog {
             Some(Dialog::NewQuest { name, .. }) => Some(name),
@@ -717,7 +717,7 @@ pub fn new_quest(k: &'static Kit, name: &TextEdit, area: usize, layer: &mut Vec<
         .build(k)
         .key("new-quest-name");
     let areas = SegmentedControl::new(&AREAS.map(|a| a.1), Some(area))
-        .label("Part of the journal")
+        .label("Hub section")
         .width(None)
         .on_pick(|s: &mut EditorState, i, _| {
             if let Some(Dialog::NewQuest { area, .. }) = &mut s.dialog {
@@ -738,12 +738,12 @@ pub fn new_quest(k: &'static Kit, name: &TextEdit, area: usize, layer: &mut Vec<
                 .w_full()
                 .gap(12.0)
                 .child(labeled("Name", field))
-                .child(labeled("Part of the journal", areas))
-                .child(hint(k, "It starts with one stage. The quest begins when a conversation or a map moves it there.")),
+                .child(labeled("Journal section", areas))
+                .child(hint(k, "Creates the quest with Stage 1. Trigger it from a dialogue reply or map connection.")),
         )
         .footer(footer([
             button(k, "Cancel", ButtonVariant::Ghost, false, |s, _| close(s)),
-            button(k, "Make it", ButtonVariant::Contrast, name.text.trim().is_empty(), |s, _| s.make_quest()),
+            button(k, "Create quest", ButtonVariant::Contrast, name.text.trim().is_empty(), |s, _| s.make_quest()),
         ]))
         .build(k, layer);
 }

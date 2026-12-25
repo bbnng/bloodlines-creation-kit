@@ -95,20 +95,20 @@ impl MapList {
 
 pub fn view(s: &EditorState, k: &'static Kit) -> El {
     if s.scene.loaded_map.is_none() {
-        let open = Button::new("Open a map…")
+        let open = Button::new("Open map…")
             .control_size(ControlSize::Small)
             .disabled(!Command::OpenMap.enabled(s))
             .on_press(|s: &mut EditorState, tx: &mut Tx| Command::OpenMap.run(s, tx))
             .build(k)
             .key("panel-open-map");
-        return empty(k, "No map open", "Everything in a map is listed here.").child(row().pt(6.0).child(open));
+        return empty(k, "No map open", "Map entities appear here.").child(row().pt(6.0).child(open));
     }
-    let search = theme::search(&s.map_list.search, "Search names, classes, models")
+    let search = theme::search(&s.map_list.search, "Filter by name, class, or model")
         .on_edit(|s: &mut EditorState| &mut s.map_list.search)
         .build(k)
         .key("map-search");
     let body = if s.map_list.rows.is_empty() {
-        empty(k, "Nothing found", "No entity has all these words in its name, class or model.")
+        empty(k, "No matches", "No entities match your filter.")
     } else {
         let rows = col()
             .key("map-rows")
@@ -188,7 +188,7 @@ fn entity_row(s: &EditorState, k: &Kit, id: SceneEntityId) -> El {
     let name = text(shown).font(k.ty.ui_compact).truncate();
     line = line.child(name.color(if ent.hidden { k.c.text_faint } else { k.c.text_base }).min_w(0.0));
     if ent.is_modified() {
-        line = line.child(el().size(6.0, 6.0).radius(3.0).fill(k.c.warning.fg).help("Not saved yet"));
+        line = line.child(el().size(6.0, 6.0).radius(3.0).fill(k.c.warning.fg).help("Unsaved changes"));
     }
     line = line.child(el().grow(1.0));
     let file = |key: &str| ent.get(key).filter(|v| v.contains('/')).and_then(|v| v.rsplit('/').next()).map(|v| v.trim_end_matches(".mdl").trim_end_matches(".vmt").to_owned());

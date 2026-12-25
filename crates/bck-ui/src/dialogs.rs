@@ -184,7 +184,7 @@ impl EditorState {
                 self.then_item = Some(class);
                 self.remount();
             }
-            Err(e) => self.tell(Tone::Bad, "The item was not created", e),
+            Err(e) => self.tell(Tone::Bad, "Could not create item", e),
         }
     }
 }
@@ -215,10 +215,10 @@ pub fn view(s: &EditorState, k: &'static Kit, layer: &mut Vec<El>) {
         Dialog::ChooseMod { name, mods, .. } => choose_mod(s, k, name, mods, layer),
         Dialog::NewItem { template, class, shown_name, .. } => new_item(s, k, template, class, shown_name, layer),
         Dialog::Unsaved(next) => {
-            let question = format!("You made {} since you last saved.", plural(s.unsaved(), "change"));
-            let without = if *next == Next::Play { "Play without them" } else { "Discard" };
+            let question = format!("You have {} unsaved {}.", s.unsaved(), if s.unsaved() == 1 { "change" } else { "changes" });
+            let without = if *next == Next::Play { "Play without saving" } else { "Discard" };
             let (go, save) = (next.clone(), next.clone());
-            window("unsaved", "Save your changes first?")
+            window("unsaved", "Save changes?")
                 .width(440.0)
                 .fit()
                 .body_padded(true)
@@ -239,11 +239,11 @@ pub fn view(s: &EditorState, k: &'static Kit, layer: &mut Vec<El>) {
             let name = at(s, path).map_or(path.as_str(), |i| s.docs[i].name()).to_owned();
             let changes = at(s, path).map_or(0, |i| s.docs[i].changes());
             let (lost, kept) = (path.clone(), path.clone());
-            window("close-file", "Save this file first?")
+            window("close-file", "Save changes?")
                 .width(440.0)
                 .fit()
                 .body_padded(true)
-                .child(hint(k, format!("{name} has {} you have not saved. Saving writes everything you changed into the mod.", plural(changes, "change"))))
+                .child(hint(k, format!("{name} has {} unsaved. Saving writes all pending edits to your mod.", plural(changes, "change"))))
                 .footer(footer([
                     button(k, "Cancel", ButtonVariant::Ghost, false, |s, _| close(s)),
                     button(k, "Discard", ButtonVariant::Danger, false, move |s, _| {
@@ -280,17 +280,17 @@ pub fn view(s: &EditorState, k: &'static Kit, layer: &mut Vec<El>) {
             });
             let list = names.map(|n| text(n).font(k.ty.ui_compact).color(k.c.text_base).truncate());
             let back = parts.clone();
-            window("recover", "Bring back your unsaved work?")
+            window("recover", "Recover unsaved work?")
                 .width(440.0)
                 .fit()
                 .body_padded(true)
-                .child(col().w_full().gap(6.0).child(hint(k, "The editor ended without saving changes in:")).children(list))
+                .child(col().w_full().gap(6.0).child(hint(k, "The previous session closed with unsaved changes in:")).children(list))
                 .footer(footer([
                     button(k, "Discard", ButtonVariant::Ghost, false, |s, _| {
                         s.forget_unsaved();
                         close(s);
                     }),
-                    button(k, "Bring back", ButtonVariant::Contrast, false, move |s, _| s.bring_back(back.clone())),
+                    button(k, "Recover", ButtonVariant::Contrast, false, move |s, _| s.bring_back(back.clone())),
                 ]))
                 .build(k, layer);
         }
@@ -306,7 +306,7 @@ pub fn view(s: &EditorState, k: &'static Kit, layer: &mut Vec<El>) {
                     .child(text(name.clone()).font(k.ty.small).color(if *sells { k.c.text_faint } else { k.c.text_base }))
                     .child(el().grow(1.0));
                 entry = match sells {
-                    true => entry.child(muted(k, "sells it already")),
+                    true => entry.child(muted(k, "already in stock")),
                     false => entry.on_press(move |s: &mut EditorState| s.sell_at(place.clone(), &sold)),
                 };
                 list = list.child(entry);
@@ -314,7 +314,7 @@ pub fn view(s: &EditorState, k: &'static Kit, layer: &mut Vec<El>) {
             let name = new.text.trim();
             let problem = merchant_problem(merchants, name);
             let field = TextInput::new(new)
-                .placeholder("Name of a character")
+                .placeholder("NPC targetname")
                 .width(None)
                 .invalid(!name.is_empty() && problem.is_some())
                 .on_edit_opt(|s: &mut EditorState| match &mut s.dialog {
@@ -327,10 +327,10 @@ pub fn view(s: &EditorState, k: &'static Kit, layer: &mut Vec<El>) {
             let add = button(k, "Add", ButtonVariant::Neutral, problem.is_some(), |s, _| s.sell_at_typed());
             let note = match problem.filter(|_| !name.is_empty()) {
                 Some(p) => hint(k, p).color(k.c.danger.fg),
-                None => hint(k, "The shop opens with a reply in the character's conversation: What happens > Open their shop."),
+                None => hint(k, "Open the shop from dialogue via Actions > Open shop."),
             };
             let other = row().w_full().gap(8.0).center_y().child(el().grow(1.0).min_w(0.0).child(field)).child(add);
-            window("sell", "Who sells it?")
+            window("sell", "Add to merchant")
                 .width(420.0)
                 .fit()
                 .body_padded(true)
@@ -338,10 +338,10 @@ pub fn view(s: &EditorState, k: &'static Kit, layer: &mut Vec<El>) {
                     col()
                         .w_full()
                         .gap(10.0)
-                        .child(hint(k, format!("{} is added to the goods of the one you pick.", s.plain_name(item))))
+                        .child(hint(k, format!("Select a merchant to stock {}:", s.plain_name(item))))
                         .child(list)
                         .child(line(k))
-                        .child(labeled(k, "Or a new merchant", other, Some(note))),
+                        .child(labeled(k, "Or create a new merchant", other, Some(note))),
                 )
                 .build(k, layer);
         }
@@ -358,7 +358,7 @@ pub fn view(s: &EditorState, k: &'static Kit, layer: &mut Vec<El>) {
                     .child(hint(k, format!("Version {}", env!("CARGO_PKG_VERSION"))))
                     .child(hint(
                         k,
-                        "An editor for Vampire: The Masquerade - Bloodlines. It never changes the game's own files: everything you make is saved into a mod folder of the Bloodlines Script Extender (BLSE).",
+                        "A modding editor for Vampire: The Masquerade - Bloodlines. Base game files are never modified; all changes are saved into a BLSE mod folder.",
                     )),
             )
             .build(k, layer),
@@ -382,7 +382,7 @@ fn open_map(s: &EditorState, k: &'static Kit, search: &TextEdit, layer: &mut Vec
         .collect();
     maps.sort();
     let first = maps.first().map(|m| m.1.clone());
-    let field = theme::search(search, "Search by name or file")
+    let field = theme::search(search, "Search by map name or filename")
         .on_edit_opt(|s: &mut EditorState| match &mut s.dialog {
             Some(Dialog::OpenMap { search }) => Some(search),
             _ => None,
@@ -401,7 +401,7 @@ fn open_map(s: &EditorState, k: &'static Kit, search: &TextEdit, layer: &mut Vec
         list = list.child(map_row(s, k, path, i == 0 && !words.is_empty()));
     }
     if maps.is_empty() {
-        list = list.child(theme::empty(k, "Nothing found", "No map has all these words in its name."));
+        list = list.child(theme::empty(k, "No matches", "No maps match your search."));
     }
     rune_kit::Dialog::new("open-map", "Open map")
         .open(true)
@@ -443,7 +443,7 @@ fn choose_mod(s: &EditorState, k: &'static Kit, name: &TextEdit, mods: &[BlseMod
     let mut list = col().w_full();
     for m in mods {
         let folder = m.folder_name.clone();
-        let about = if m.enabled { m.display_name.clone() } else { "switched off".into() };
+        let about = if m.enabled { m.display_name.clone() } else { "disabled".into() };
         list = list.child(
             list_row(k, m.folder_name.eq_ignore_ascii_case(&s.settings.mod_folder))
                 .key(format!("mod-{folder}"))
@@ -453,19 +453,19 @@ fn choose_mod(s: &EditorState, k: &'static Kit, name: &TextEdit, mods: &[BlseMod
                 .child(muted(k, about)),
         );
     }
-    let label = if exists || typed.is_empty() { "Use this mod" } else { "Make this mod" };
+    let label = if exists || typed.is_empty() { "Select mod" } else { "Create mod" };
     let body = col()
         .w_full()
         .gap(10.0)
-        .child(hint(k, "Everything you save goes into one mod folder. The game itself stays untouched, and switching the mod off undoes it all."))
+        .child(hint(k, "Changes save to this mod folder without modifying base game files."))
         .child(field)
-        .child(muted(k, if mods.is_empty() { "No mods installed yet" } else { "Or continue one of these" }))
+        .child(muted(k, if mods.is_empty() { "No mods installed yet" } else { "Existing mods" }))
         .child(list);
     let use_it = {
         let typed = typed.clone();
         move |s: &mut EditorState, tx: &mut Tx| s.use_mod(&typed, tx)
     };
-    rune_kit::Dialog::new("choose-mod", "Which mod are you working on?")
+    rune_kit::Dialog::new("choose-mod", "Select mod")
         .open(true)
         .on_close(close)
         .width(480.0)
@@ -499,8 +499,8 @@ fn new_dialogue(s: &EditorState, k: &'static Kit, path: &TextEdit, for_character
         .key("dialogue-path");
     let note = match &problem {
         Some(p) => hint(k, p.clone()).color(k.c.danger.fg),
-        None if for_character => hint(k, "The character gets it as their conversation."),
-        None => hint(k, "Then choose it as the conversation of a character in a map."),
+        None if for_character => hint(k, "Assigned automatically to the selected character."),
+        None => hint(k, "Assign this file to an NPC's Conversation field in a map."),
     };
     rune_kit::Dialog::new("new-dialogue", "New conversation")
         .open(true)
@@ -508,10 +508,10 @@ fn new_dialogue(s: &EditorState, k: &'static Kit, path: &TextEdit, for_character
         .width(480.0)
         .fit()
         .body_padded(true)
-        .child(labeled(k, "File", field, Some(note)))
+        .child(labeled(k, "File path", field, Some(note)))
         .footer(footer([
             button(k, "Cancel", ButtonVariant::Ghost, false, |s, _| close(s)),
-            button(k, "Start writing", ButtonVariant::Contrast, problem.is_some(), |s, _| s.make_dialogue()),
+            button(k, "Create", ButtonVariant::Contrast, problem.is_some(), |s, _| s.make_dialogue()),
         ]))
         .build(k, layer);
 }
@@ -526,7 +526,7 @@ fn new_item(
 ) {
     let problem = template_problem(template).or_else(|| class_problem(&s.vfs, class.text.trim()));
     let class_field = TextInput::new(class)
-        .label("Name for scripts")
+        .label("Item ID")
         .width(None)
         .invalid(problem.is_some())
         .on_edit_opt(|s: &mut EditorState| match &mut s.dialog {
@@ -541,8 +541,8 @@ fn new_item(
         .build(k)
         .key("item-class");
     let name_field = TextInput::new(shown_name)
-        .label("Name in the game")
-        .placeholder("As in the original")
+        .label("Display name")
+        .placeholder("Same as base item")
         .width(None)
         .on_edit_opt(|s: &mut EditorState| match &mut s.dialog {
             Some(Dialog::NewItem { shown_name, .. }) => Some(shown_name),
@@ -565,16 +565,16 @@ fn new_item(
         .key("item-name");
     let note = match &problem {
         Some(p) => hint(k, p.clone()).color(k.c.danger.fg),
-        None => hint(k, "For conversations, scripts and the console. It stays as it is once the item is made."),
+        None => hint(k, "Used in scripts, dialogues, and the console. Cannot be changed after creation."),
     };
     let no_mod = s.settings.mod_folder.trim().is_empty();
-    let goes = if no_mod { "Choose a mod first (File > Choose mod).".into() } else { format!("Goes into the mod {}.", s.settings.mod_folder) };
+    let goes = if no_mod { "Select a mod first (File > Select mod).".into() } else { format!("Saves to mod: {}.", s.settings.mod_folder) };
     let body = col()
         .w_full()
         .gap(12.0)
-        .child(hint(k, format!("The new item starts as a copy of {} and behaves like it. {goes}", s.plain_name(template))))
-        .child(labeled(k, "Name in the game", name_field, None))
-        .child(labeled(k, "Name for scripts", class_field, Some(note)));
+        .child(hint(k, format!("Clones {} and inherits its animations and behavior. {goes}", s.plain_name(template))))
+        .child(labeled(k, "Display name", name_field, None))
+        .child(labeled(k, "Item ID", class_field, Some(note)));
     rune_kit::Dialog::new("new-item", "New item")
         .open(true)
         .on_close(close)
@@ -604,37 +604,37 @@ fn shortcuts(k: &'static Kit, layer: &mut Vec<El>) {
             .child(row().gap(3.0).children(parts.into_iter().map(cap)))
     };
     let mouse = [
-        ("Middle button", "Look around the target"),
-        ("Shift + middle button", "Slide the view"),
-        ("Wheel", "Closer, farther"),
-        ("Right button + W A S D Q E", "Fly; Shift is faster"),
-        ("Click", "Select; again: what is behind"),
-        ("Shift + click", "Add to the selection"),
-        ("Drag", "Select everything in a box"),
+        ("Middle drag", "Orbit camera"),
+        ("Shift + middle drag", "Pan camera"),
+        ("Scroll wheel", "Zoom in / out"),
+        ("Right drag + W A S D Q E", "Fly mode (Shift for boost)"),
+        ("Click", "Select (click again to cycle behind)"),
+        ("Shift + click", "Add to selection"),
+        ("Drag", "Box select"),
     ];
-    let mut left = col().grow(1.0).flex_basis(0.0).min_w(0.0).child(heading(k, "Mouse"));
+    let mut left = col().grow(1.0).flex_basis(0.0).min_w(0.0).child(heading(k, "3D Viewport"));
     for (keys, what) in mouse {
         left = left.child(pair(keys, what));
     }
-    left = left.child(heading(k, "Conversation as a tree").pt(12.0));
-    for (keys, what) in [("Drag, or middle button", "Slide the view"), ("Wheel", "Closer, farther"), ("Drag a reply's dot", "Lead it to a line, or to a new one")] {
+    left = left.child(heading(k, "Dialogue tree").pt(12.0));
+    for (keys, what) in [("Drag or middle drag", "Pan view"), ("Scroll wheel", "Zoom in / out"), ("Drag reply dot", "Link to a line or create a new one")] {
         left = left.child(pair(keys, what));
     }
     let mut right = col().grow(1.0).flex_basis(0.0).min_w(0.0);
     let groups = MENUS.iter().map(|(title, list)| (*title, list.iter().flatten().copied().collect::<Vec<_>>()));
-    for (title, list) in groups.chain([("Files, panels, grid", KEYS_ONLY.to_vec())]) {
+    for (title, list) in groups.chain([("Tabs, panels, and grid", KEYS_ONLY.to_vec())]) {
         let with_keys: Vec<_> = list.into_iter().filter(|c| !c.keys().is_empty()).collect();
         let mut group = col().w_full().pb(12.0).child(heading(k, title));
         for c in &with_keys {
             group = group.child(pair(c.keys(), c.label().trim_end_matches('…')));
         }
-        if matches!(title, "File" | "Help" | "Files, panels, grid") {
+        if matches!(title, "File" | "Help" | "Tabs, panels, and grid") {
             left = left.child(group.pt(if title == "File" { 12.0 } else { 0.0 }));
         } else {
             right = right.child(group);
         }
     }
-    rune_kit::Dialog::new("shortcuts", "Keyboard and mouse")
+    rune_kit::Dialog::new("shortcuts", "Keyboard & mouse")
         .open(true)
         .on_close(close)
         .width(720.0)

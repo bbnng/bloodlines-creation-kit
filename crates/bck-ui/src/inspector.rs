@@ -112,9 +112,9 @@ fn entity_view(s: &EditorState, k: &'static Kit, layer: &mut Vec<El>) -> El {
     let picked: Vec<&SceneEntity> = s.scene.selection().iter().filter_map(|id| s.scene.get(*id)).collect();
     let Some(active) = picked.last().copied() else {
         let body = if s.scene.loaded_map.is_some() {
-            "Click something in the 3D view or in the list on the left. Shift+click adds more, dragging a box takes everything in it."
+            "Select an entity in the 3D viewport or entity list. Shift+click to add, or drag to box-select."
         } else {
-            "Its properties will be here."
+            "Entity properties appear here."
         };
         let act = |command: Command, icon, words: &str| {
             row()
@@ -138,10 +138,10 @@ fn entity_view(s: &EditorState, k: &'static Kit, layer: &mut Vec<El>) -> El {
         if Command::Add.enabled(s) {
             let ways = col()
                 .w_full()
-                .child(act(Command::Add, &theme::BOX, "Add an object"))
-                .child(act(Command::AddCharacter, &theme::PERSON, "Add a character"))
-                .child(act(Command::ImportModel, &glyphs::FILE, "Import a model"))
-                .child(act(Command::CheckMap, &glyphs::CIRCLE_CHECK, "Check the map for mistakes"));
+                .child(act(Command::Add, &theme::BOX, "Add object"))
+                .child(act(Command::AddCharacter, &theme::PERSON, "Add character"))
+                .child(act(Command::ImportModel, &glyphs::FILE, "Import model"))
+                .child(act(Command::CheckMap, &glyphs::CIRCLE_CHECK, "Check map"));
             out = out.child(line(k)).child(ways);
         }
         return out;
@@ -165,7 +165,7 @@ fn entity_view(s: &EditorState, k: &'static Kit, layer: &mut Vec<El>) -> El {
                 .child(text(title).font(k.ty.ui_medium).color(k.c.text_base).truncate())
                 .child(muted(k, about).truncate()),
         )
-        .child(button(Command::Frame, &glyphs::FIT, "Go to it (F)"))
+        .child(button(Command::Frame, &glyphs::FIT, "Focus selection (F)"))
         .child(button(Command::Duplicate, &glyphs::COPY, "Duplicate (Shift+D)"))
         .child(button(Command::Delete, &TRASH, "Delete (X)"));
 
@@ -179,7 +179,7 @@ fn entity_view(s: &EditorState, k: &'static Kit, layer: &mut Vec<El>) -> El {
     let mut basics = col().w_full().gap(3.0);
     if one {
         let class_help = class.map(|c| c.help.clone()).unwrap_or_default();
-        let name_help = "What scripts and other objects call it".to_owned();
+        let name_help = "Internal targetname referenced by scripts and connections".to_owned();
         basics = basics
             .child(value_row(s, k, "Name", &name_help, active, "targetname", None))
             .child(value_row(s, k, "Class", &class_help, active, "classname", None));
@@ -194,7 +194,7 @@ fn entity_view(s: &EditorState, k: &'static Kit, layer: &mut Vec<El>) -> El {
 
     let baked = ["light", "light_spot", "light_environment"];
     if picked.iter().any(|e| baked.iter().any(|b| b.eq_ignore_ascii_case(&e.classname)) && e.is_modified()) {
-        body = body.child(hint(k, "This light is baked into the map: changing or adding one makes no difference in the game. A light_dynamic shines right away."));
+        body = body.child(hint(k, "Static lights are pre-baked into the map and won't update in-game. Use light_dynamic instead."));
     }
 
     // What this object says, apart from outputs. `None` as place: every selected one has the key.
@@ -275,7 +275,7 @@ fn fold(s: &EditorState, k: &Kit, n: usize) -> El {
         .hover(k.c.hover)
         .on_press(|s: &mut EditorState| s.show_usual = !s.show_usual)
         .child(theme::glyph(arrow, 10.0, k.c.icon_muted))
-        .child(muted(k, format!("{} more with the usual value", n)))
+        .child(muted(k, format!("{} default properties", n)))
 }
 
 fn classes(picked: &[&SceneEntity]) -> String {
@@ -357,7 +357,7 @@ pub(crate) fn property_label(k: &Kit, label: &str, help: &str, changed: bool) ->
 fn described(k: &Kit, key: &str, p: Option<&Property>, changed: bool) -> El {
     let Some(p) = p else { return property_label(k, key, key, changed) };
     if key.eq_ignore_ascii_case("spawnflags") {
-        return property_label(k, "Options", "Switches of this kind of object (spawnflags)", changed);
+        return property_label(k, "Flags", "Entity spawnflags", changed);
     }
     let help = p.help.trim_start_matches("[VTMB]").trim();
     let help = if help.is_empty() { format!("{} ({key})", p.label) } else { format!("{} ({key})\n{help}", p.label) };
@@ -448,7 +448,7 @@ fn property_row(
             line = line.child(icon_button(k, &format!("open-{key}"), glyph, &help, move |s, _| s.open(&path)));
         }
         let (target, value) = (target.clone(), value.clone());
-        line = line.child(icon_button(k, &format!("pick-{key}"), &glyphs::FOLDER, "Choose from the game's files", move |s, _| {
+        line = line.child(icon_button(k, &format!("pick-{key}"), &glyphs::FOLDER, "Browse game files", move |s, _| {
             s.commit_property();
             s.dialog = Some(Dialog::Pick(PickFile::new(kind, For::Objects(s.scene.selection().to_vec(), target.clone()), &value)));
         }));
@@ -580,7 +580,7 @@ fn vector_row(s: &EditorState, k: &Kit, label: &str, ent: &SceneEntity, key: &st
 
 /// What the object sets off, and what sets it off.
 fn connections(s: &EditorState, k: &'static Kit, id: SceneEntityId, ent: &SceneEntity) -> El {
-    let add = icon_button(k, "add-connection", &glyphs::PLUS, "Add a connection", move |s, _| {
+    let add = icon_button(k, "add-connection", &glyphs::PLUS, "Add connection", move |s, _| {
         s.commit_property();
         s.dialog = Some(Dialog::Connection(ConnectionEdit::new(id, None, "", Connection::new())));
     });
@@ -612,15 +612,15 @@ fn connections(s: &EditorState, k: &'static Kit, id: SceneEntityId, ent: &SceneE
             })
             .child(text(crate::steps::connection_in_words(s.catalog.as_deref(), &c)).font(k.ty.small).color(k.c.text_base).wrap_anywhere());
         if lost {
-            card = card.child(text(format!("Nothing here is called {}", c.target)).font(k.ty.small).color(k.c.warning.fg).wrap_anywhere());
+            card = card.child(text(format!("Target '{}' not found in map", c.target)).font(k.ty.small).color(k.c.warning.fg).wrap_anywhere());
         }
         body = body.child(col().key(format!("connection-{index}")).w_full().child(head).child(card));
     }
     if !any && s.set_off_by.is_empty() {
-        body = body.child(hint(k, "Make other objects react to this one: + adds the first reaction."));
+        body = body.child(hint(k, "No connections yet. Click + to add an output event."));
     }
     if !s.set_off_by.is_empty() {
-        body = body.child(muted(k, "Set off by").pt(4.0));
+        body = body.child(muted(k, "Triggered by").pt(4.0));
         for (n, (other, when)) in s.set_off_by.iter().enumerate().take(40) {
             let Some(from) = s.scene.get(*other) else { continue };
             let other = *other;
@@ -643,7 +643,7 @@ fn connections(s: &EditorState, k: &'static Kit, id: SceneEntityId, ent: &SceneE
 fn add_row(s: &EditorState, k: &Kit) -> El {
     let target = PropTarget { key: NEW_KEY.into(), index: None, part: None };
     if let Some(field) = field(s, k, &target) {
-        return col().w_full().gap(4.0).child(field).child(hint(k, "Type the name, a space, then the value. Enter adds it."));
+        return col().w_full().gap(4.0).child(field).child(hint(k, "Enter key and value separated by a space, then press Enter."));
     }
     row().child(
         Button::new("Add property")

@@ -13,7 +13,7 @@ A mod is a single self-contained folder. Packaging it for other players just mea
 
 ## Setting metadata in `mod.ini`
 
-Choose **Tools > Show the mod's folder** and open `mod.ini` in Notepad (or any text editor). Fill in or add your mod's
+Choose **Tools > Open mod folder** and open `mod.ini` in Notepad (or any text editor). Fill in or add your mod's
 details:
 
 ```ini
@@ -26,7 +26,7 @@ description = A small quest in the Surfside Diner.
 
 ## Creating the zip archive
 
-1. In the Explorer window opened by **Tools > Show the mod's folder**, navigate up one level so you can see your mod's
+1. In the Explorer window opened by **Tools > Open mod folder**, navigate up one level so you can see your mod's
    folder itself.
 2. Right-click the folder and select **Compress to ZIP file** (Windows 11) or **Send to > Compressed (zipped) folder**
    (Windows 10).
@@ -57,7 +57,7 @@ occur when two mods modify the **exact same field** (for example, both changing 
 
 Load order in **Tools > Mods…** decides conflicts: mods lower in the list take priority.
 
-Use **Tools > Conflicts between mods** to inspect any overlaps between your enabled mods.
+Use **Tools > Mod conflicts** to inspect any overlaps between your enabled mods.
 
 To keep your mod compatible with others:
 

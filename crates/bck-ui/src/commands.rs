@@ -176,11 +176,11 @@ impl Command {
             OpenGame => "Choose game folder…",
             NewDialogue => "New conversation…",
             ImportModel => "Import model…",
-            ImportAgain => "Import the last model again",
-            ImportPicture => "Poster from a picture…",
+            ImportAgain => "Reimport last model",
+            ImportPicture => "Import poster…",
             Save => "Save to mod",
-            ChooseMod => "Choose mod…",
-            Reload => "Read everything again",
+            ChooseMod => "Select mod…",
+            Reload => "Reload all files",
             Quit => "Exit",
             Add => "Add object…",
             AddCharacter => "Add character…",
@@ -188,62 +188,62 @@ impl Command {
             Redo => "Redo",
             Copy => "Copy",
             Paste => "Paste",
-            PasteInPlace => "Paste at the same place",
+            PasteInPlace => "Paste in place",
             Cut => "Cut",
-            ResetObject => "Back to the game's version",
+            ResetObject => "Revert to vanilla",
             Duplicate => "Duplicate",
             Delete => "Delete",
-            SelectAll => "Select everything visible",
+            SelectAll => "Select all visible",
             SelectSame => "Select all of this class",
-            SelectNone => "Select nothing",
+            SelectNone => "Deselect all",
             Move => "Move",
             Rotate => "Rotate",
-            DropToFloor => "Drop to the floor",
-            Snap => "Snap to the grid",
+            DropToFloor => "Drop to floor",
+            Snap => "Snap to grid",
             FinerGrid => "Finer grid",
             CoarserGrid => "Coarser grid",
             Hide => "Hide selected",
-            Isolate => "Hide everything else",
-            ShowAll => "Show hidden things",
-            Frame => "Go to selection",
-            TopView => "From above",
-            FrontView => "From the front",
-            SideView => "From the side",
-            Flat => "Without perspective",
-            ResetView => "Reset the view",
+            Isolate => "Isolate selected",
+            ShowAll => "Unhide all",
+            Frame => "Focus selection",
+            TopView => "Top view",
+            FrontView => "Front view",
+            SideView => "Side view",
+            Flat => "Orthographic view",
+            ResetView => "Reset view",
             Textures => "Textures",
-            Light => "Baked light",
+            Light => "Baked lighting",
             Grid => "Grid",
-            Markers => "Lights, sounds and logic",
+            Markers => "Lights, sounds, and logic",
             Volumes => "Triggers and invisible walls",
-            FixedProps => "Built-in props",
+            FixedProps => "Static props",
             ThroughWalls => "Select through walls",
             ShowMap => "Map panel",
             ShowFiles => "Files panel",
-            CloseTab => "Close the open file",
-            NextTab => "Next open file",
-            PreviousTab => "Previous open file",
+            CloseTab => "Close tab",
+            NextTab => "Next tab",
+            PreviousTab => "Previous tab",
             LeftPanel => "Left panel",
             RightPanel => "Right panel",
             Find => "Search and replace…",
             Items => "Items",
-            Stats => "Stats of characters",
-            Outfits => "Player's outfits",
+            Stats => "Character stats",
+            Outfits => "Player outfits",
             Shops => "Merchants",
             Quests => "Quests",
-            Voices => "Voices and lip sync",
-            FindUses => "Where is its name used",
+            Voices => "Voices & lip sync",
+            FindUses => "Find references",
             CheckMap => "Check map",
             CheckScripts => "Check scripts",
-            Play => "Play this map",
-            GameLog => "Log of the last game",
+            Play => "Play map",
+            GameLog => "Game log",
             Mods => "Mods…",
-            ModFolder => "Show the mod's folder",
-            Conflicts => "Conflicts between mods",
+            ModFolder => "Open mod folder",
+            Conflicts => "Mod conflicts",
             Organizer => "Mod Organizer…",
             Assistants => "AI assistants…",
-            Guide => "Guide",
-            Shortcuts => "Keyboard and mouse",
+            Guide => "User guide",
+            Shortcuts => "Keyboard & mouse",
             About => "About",
         }
     }
@@ -427,7 +427,7 @@ impl Command {
             Paste | PasteInPlace => tx.read_clipboard(move |s: &mut EditorState, content, _| {
                 let at = (self == Paste).then(|| s.point_in_front());
                 if s.scene.paste_text(content.text(), at).is_empty() {
-                    s.tell(Tone::Info, "Nothing to paste", "Copy entities in this editor or in Hammer first.");
+                    s.tell(Tone::Info, "Nothing to paste", "Copy entities here or in Hammer first.");
                 }
                 s.selection_changed();
             }),
@@ -471,7 +471,7 @@ impl Command {
             }
             DropToFloor => {
                 if !s.scene.drop_to_floor() {
-                    s.tell(Tone::Info, "Nothing moved", "It already rests on something, or there is no floor below it.");
+                    s.tell(Tone::Info, "Nothing moved", "Already on a surface, or no floor found underneath.");
                 }
             }
             Snap => s.viewport.snap = !s.viewport.snap,
@@ -546,8 +546,8 @@ impl Command {
             Assistants => s.show_assistants(),
             // a test must not open a browser
             Guide => match if crate::settings::is_picture_run() { Ok(()) } else { tx.open_url(GUIDE) } {
-                Ok(()) => s.tell(Tone::Info, "The guide opens in your browser", GUIDE),
-                Err(e) => s.tell(Tone::Bad, "The guide could not be opened", format!("{GUIDE}\n{e}")),
+                Ok(()) => s.tell(Tone::Info, "Opened guide in browser", GUIDE),
+                Err(e) => s.tell(Tone::Bad, "Could not open guide", format!("{GUIDE}\n{e}")),
             },
             Shortcuts => s.dialog = Some(Dialog::Shortcuts),
             About => s.dialog = Some(Dialog::About),
@@ -561,11 +561,11 @@ fn look(s: &mut EditorState, yaw: f32, pitch: f32) {
 }
 
 pub fn choose_game(tx: &mut Tx) {
-    let options = FileDialogOptions { title: "Choose the folder of Vampire: The Masquerade - Bloodlines".into(), ..Default::default() };
+    let options = FileDialogOptions { title: "Select Vampire: The Masquerade - Bloodlines folder".into(), ..Default::default() };
     tx.open_folder(options, |s: &mut EditorState, answer, _| match answer {
         Ok(Some(folder)) => s.mount(folder),
         Ok(None) => {}
-        Err(e) => s.tell(Tone::Bad, "The folder window did not open", e.to_string()),
+        Err(e) => s.tell(Tone::Bad, "Could not open folder picker", e.to_string()),
     });
 }
 

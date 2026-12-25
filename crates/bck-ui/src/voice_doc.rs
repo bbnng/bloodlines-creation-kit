@@ -75,8 +75,8 @@ fn name_of(sound: &str) -> (String, String) {
         let (line, column) = file.strip_prefix("line")?.split_once("_col_")?;
         let (above, who) = folder.rsplit_once('/').unwrap_or(("", folder));
         let more = match column.get(..1)? {
-            "f" => " (to a woman)",
-            "n" => " (to a Malkavian)",
+            "f" => " (female player)",
+            "n" => " (Malkavian)",
             _ => "",
         };
         Some((format!("{who}, line {line}{more}"), above.trim_start_matches("dlg/").to_owned()))
@@ -160,11 +160,11 @@ pub fn is_recording(file: &Path) -> bool {
 /// Lets the user choose a recording for a place (without an ending) in the game.
 pub fn choose_recording(tx: &mut Tx, place: String, words: Option<String>) {
     let kinds = ENDINGS.map(str::to_owned).to_vec();
-    let options = FileDialogOptions { title: "Choose a recording".into(), filters: vec![("Recordings (WAV, MP3, OGG, FLAC, M4A)".into(), kinds)], ..Default::default() };
+    let options = FileDialogOptions { title: "Select audio file".into(), filters: vec![("Audio files (WAV, MP3, OGG, FLAC, M4A)".into(), kinds)], ..Default::default() };
     tx.open_file(options, move |s: &mut EditorState, answer, _| match answer {
         Ok(Some(file)) => s.bring_voice(place, file, words),
         Ok(None) => {}
-        Err(e) => s.tell(Tone::Bad, "The file window did not open", e.to_string()),
+        Err(e) => s.tell(Tone::Bad, "Could not open file dialog", e.to_string()),
     });
 }
 
@@ -199,7 +199,7 @@ impl EditorState {
         d.words = TextEdit::new(words);
         match read {
             Ok(shown) => d.shown = Some(shown),
-            Err(e) => self.tell(Tone::Bad, "This sound cannot be shown", format!("{sound}\n{e}")),
+            Err(e) => self.tell(Tone::Bad, "Could not load audio file", format!("{sound}\n{e}")),
         }
     }
 
@@ -223,7 +223,7 @@ impl EditorState {
     fn has_mod(&mut self) -> bool {
         let chosen = !self.settings.mod_folder.trim().is_empty();
         if !chosen {
-            self.tell(Tone::Info, "Choose a mod first", "File > Choose mod: the recording goes into its folder.");
+            self.tell(Tone::Info, "Select a mod first", "Use File > Select mod to choose where voice files are saved.");
         }
         chosen
     }
@@ -235,7 +235,7 @@ impl EditorState {
         }
         crate::sound::stop(self); // the old file may be playing, and could not be replaced
         let (vfs, folder) = (self.vfs.clone(), self.settings.mod_folder.clone());
-        self.call_in_background("Listening to the recording", move || {
+        self.call_in_background("Generating lip sync", move || {
             let done = voices::add_voice(&vfs, &folder, &place, &file, words.as_deref());
             Box::new(move |s: &mut Self| s.voices_done(vec![done]))
         });
@@ -247,7 +247,7 @@ impl EditorState {
             return;
         }
         let (vfs, folder) = (self.vfs.clone(), self.settings.mod_folder.clone());
-        let what = if sounds.len() == 1 { "Listening to the recording".to_owned() } else { format!("Listening to {}", plural(sounds.len(), "recording")) };
+        let what = if sounds.len() == 1 { "Generating lip sync".to_owned() } else { format!("Generating lip sync for {}", plural(sounds.len(), "file")) };
         self.call_in_background(what, move || {
             let one = |(sound, words): (String, Option<String>)| {
                 let words = words.or_else(|| words_of(&vfs, &sound));
@@ -262,7 +262,7 @@ impl EditorState {
         crate::sound::stop(self);
         match voices::remove_voice(&self.vfs, &self.settings.mod_folder, place) {
             Ok(()) => self.remount(),
-            Err(e) => self.tell(Tone::Bad, "The recording is still there", e),
+            Err(e) => self.tell(Tone::Bad, "Failed to remove voice file", e),
         }
     }
 
@@ -285,9 +285,9 @@ impl EditorState {
         self.made_voices = done.iter().map(|d| d.clone().map_err(|e| e.clone())).collect();
         let tone = if good.is_empty() { Tone::Bad } else if notes.is_empty() { Tone::Good } else { Tone::Info };
         let title = match &good[..] {
-            [] => "The lips were not made".to_owned(),
-            [one] => format!("The lips move to {}", name_of(&one.sound).0),
-            many => format!("The lips move to {}", plural(many.len(), "recording")),
+            [] => "Lip sync generation failed".to_owned(),
+            [one] => format!("Generated lip sync for {}", name_of(&one.sound).0),
+            many => format!("Generated lip sync for {}", plural(many.len(), "file")),
         };
         self.tell(tone, title, notes.join("\n"));
         if !good.is_empty() {
@@ -318,9 +318,9 @@ pub fn view(doc: &VoicesDoc, s: &EditorState, k: &'static Kit, _: &mut Vec<El>) 
     };
     let missing: Vec<String> = doc.rows.iter().filter(|r| r.own && !r.lips).map(|r| r.sound.clone()).collect();
     let all_at_once = (missing.len() > 1).then(|| {
-        Button::new(format!("Lip sync for {}", plural(missing.len(), "voice")))
+        Button::new(format!("Generate lip sync ({})", missing.len()))
             .control_size(ControlSize::Small)
-            .help("For all recordings of your mod that have none")
+            .help("Generate .lip files for all mod voices missing lip sync")
             .on_press(move |s: &mut EditorState, _: &mut Tx| s.make_lips(missing.iter().map(|m| (m.clone(), None)).collect()))
             .build(k)
             .key("voice-all")
@@ -332,16 +332,16 @@ pub fn view(doc: &VoicesDoc, s: &EditorState, k: &'static Kit, _: &mut Vec<El>) 
         .gap(2.0)
         .center_y()
         .child(el().w(260.0).shrink().min_w(120.0).child(search).pr(8.0))
-        .child(chip("My mod", Only::Mine).help("What the chosen mod brings"))
-        .child(chip("Without lip sync", Only::NoLips))
+        .child(chip("Mod", Only::Mine).help("Voice files in the active mod"))
+        .child(chip("Missing lip sync", Only::NoLips))
         .child(chip("All", Only::All))
         .child(el().grow(1.0))
         .child(muted(k, count(doc.hits.len())).color(k.c.text_faint))
         .children(all_at_once.map(|b| el().pl(8.0).child(b)));
     let list = if doc.hits.is_empty() {
         let (title, body) = match doc.only {
-            Only::Mine => ("Your mod has no voices yet", "Choose a line in a conversation and press Add voice, or pick a recording of the game under All and replace it."),
-            _ => ("Nothing found", "No voice has these words in its name."),
+            Only::Mine => ("No custom voices in this mod", "Select a dialogue line and click Add voice…, or switch to All to replace a vanilla voice."),
+            _ => ("No matches", "No voice files match your search."),
         };
         theme::empty(k, title, body)
     } else {
@@ -359,7 +359,7 @@ pub fn view(doc: &VoicesDoc, s: &EditorState, k: &'static Kit, _: &mut Vec<El>) 
     };
     let side = match &doc.shown {
         Some(shown) => shown_view(doc, shown, s, k),
-        None => theme::empty(k, "Pick a voice", "Here you see what is said and how the mouth moves to it."),
+        None => theme::empty(k, "Select a voice file", "View its transcript, waveform, and lip-sync phonemes."),
     };
     let body = row()
         .w_full()
@@ -380,7 +380,7 @@ fn voice_row(doc: &VoicesDoc, r: &Row, k: &Kit) -> El {
         .min_w(0.0)
         .child(text(name).font(k.ty.ui_compact).color(k.c.text_base).truncate())
         .child(muted(k, folder).color(k.c.text_faint).truncate());
-    let mark = (!r.lips).then(|| theme::glyph(&glyphs::WARNING, 13.0, k.c.warning.fg).help("No lip sync: the mouth stays closed"));
+    let mark = (!r.lips).then(|| theme::glyph(&glyphs::WARNING, 13.0, k.c.warning.fg).help("Missing .lip file"));
     list_row(k, chosen).h(38.0).on_press(move |s: &mut EditorState| s.show_voice(&sound)).child(words).children(mark)
 }
 
@@ -400,43 +400,43 @@ fn shown_view(doc: &VoicesDoc, shown: &Shown, s: &EditorState, k: &'static Kit) 
     let time = if playing { s.play_time } else { None };
     let place = without_ending(&shown.sound).trim_end_matches("_own").to_owned();
     let about = match (&shown.lips, shown.own) {
-        (None, _) => "No lip sync yet: the mouth stays closed.".to_owned(),
-        (Some(_), true) => format!("Yours, {:.1} seconds", shown.seconds),
-        (Some(_), false) => format!("The game's own, {:.1} seconds", shown.seconds),
+        (None, _) => "Missing lip sync (.lip file)".to_owned(),
+        (Some(_), true) => format!("Mod override, {:.1}s", shown.seconds),
+        (Some(_), false) => format!("Vanilla, {:.1}s", shown.seconds),
     };
     let file = shown.sound.clone();
     let head = row()
         .w_full()
         .gap(12.0)
         .center_y()
-        .child(icon_button(k, "voice-play", if playing { &theme::STOP } else { &theme::PLAY }, if playing { "Stop" } else { "Hear it" }, move |s, _| s.play_sound(&file)))
+        .child(icon_button(k, "voice-play", if playing { &theme::STOP } else { &theme::PLAY }, if playing { "Stop" } else { "Play" }, move |s, _| s.play_sound(&file)))
         .child(col().grow(1.0).min_w(0.0).child(heading(k, name).help(shown.sound.clone())).child(muted(k, about)))
         .child(mouth(k, time.and_then(|t| shown.at(t))));
     let words = TextArea::new(&doc.words)
-        .label("What is said")
+        .label("Transcript")
         .width(None)
         .auto_grow(2, 6)
         .on_edit_opt(|s: &mut EditorState| front(s).map(|d| &mut d.words))
         .build(k)
         .key("voice-words");
     let sound = shown.sound.clone();
-    let make = small(k, "voice-make", if shown.lips.is_some() { "Make lip sync again" } else { "Make lip sync" }, "Listens to the recording and writes how the mouth moves", shown.lips.is_none(), move |s, _| {
+    let make = small(k, "voice-make", if shown.lips.is_some() { "Regenerate lip sync" } else { "Generate lip sync" }, "Analyze audio and write a .lip file", shown.lips.is_none(), move |s, _| {
         let words = front(s).map(|d| d.words.text.trim().to_owned()).filter(|w| !w.is_empty());
         s.make_lips(vec![(sound.clone(), words)]);
     });
     let at = place.clone();
-    let replace = small(k, "voice-replace", "Replace recording…", "Another recording for the same place: WAV, MP3, OGG, FLAC or M4A", false, move |s, tx| {
+    let replace = small(k, "voice-replace", "Replace audio…", "Import a replacement WAV, MP3, OGG, FLAC, or M4A file", false, move |s, tx| {
         let words = front(s).map(|d| d.words.text.trim().to_owned()).filter(|w| !w.is_empty());
         choose_recording(tx, at.clone(), words);
     });
-    let back = shown.own.then(|| small(k, "voice-back", "Take it out of my mod", "The game's own is used again, if there is one", false, move |s, _| s.take_voice_away(&place)));
+    let back = shown.own.then(|| small(k, "voice-back", "Revert to vanilla", "Remove the mod override and restore the vanilla voice file", false, move |s, _| s.take_voice_away(&place)));
     let body = col()
         .w_full()
         .padding(16.0)
         .gap(12.0)
         .child(head)
-        .child(col().w_full().gap(4.0).child(muted(k, "What is said")).child(words))
-        .child(hint(k, "The words help to find the sounds, and are the subtitle. Leave them empty for another language: then the sounds alone are heard."))
+        .child(col().w_full().gap(4.0).child(muted(k, "Transcript")).child(words))
+        .child(hint(k, "Improves alignment accuracy and sets the embedded subtitle text. Leave blank for non-English audio to align purely from sound."))
         .child(row().w_full().gap(6.0).flex_wrap().child(make).child(replace).children(back))
         .child(line(k))
         .child(timeline(shown, doc.wide, time, k));
@@ -472,7 +472,7 @@ fn mouth(k: &Kit, sound: Option<&str>) -> El {
     };
     let (a, b) = (8.0 + wide * 11.0, 1.0 + open * 9.5);
     let shape = Shape::new().fill(around(a, b), k.c.bg_deep).stroke_with(around(a, b), true, 2.6, LineCap::Round, k.c.text_accent);
-    el().size(w, h).help("How the mouth stands while it plays").child(canvas(shape).size(w, h))
+    el().size(w, h).help("Live mouth-shape preview during playback").child(canvas(shape).size(w, h))
 }
 
 /// The recording in rows, like lines of a text: words, loudness, how far the mouth is open.
@@ -482,7 +482,7 @@ fn timeline(shown: &Shown, wide: f32, time: Option<f32>, k: &'static Kit) -> El 
     const MOUTH: f32 = 18.0;
     const HEIGHT: f32 = WORDS + WAVE + MOUTH;
     if shown.seconds > LONGEST {
-        return hint(k, "This is too long to be shown.");
+        return hint(k, "Audio file is too long to display a timeline.");
     }
     let words = shown.lips.as_ref().map_or(&[][..], |l| &l.words);
     let mut out = col().key("voice-lanes").w_full().gap(10.0).on_layout(|s: &mut EditorState, [_, _, w, _]| {
@@ -542,7 +542,7 @@ fn timeline(shown: &Shown, wide: f32, time: Option<f32>, k: &'static Kit) -> El 
         }
         out = out.child(lane);
     }
-    let note = if words.is_empty() { String::new() } else { "Click a word to hear it from there. The red bars show how far the mouth opens.".into() };
+    let note = if words.is_empty() { String::new() } else { "Click any word to play from that point. Red bars show mouth openness.".into() };
     col().w_full().gap(8.0).child(out).child(hint(k, note).color(k.c.text_faint))
 }
 
@@ -554,32 +554,32 @@ pub fn line_voice(s: &EditorState, k: &'static Kit, dialogue: &str, line: i32, w
     let said = Some(bck_voice::words::without_notes(said)).filter(|t| !t.is_empty())?;
     let voice = voices::voice_at(&s.vfs, &place);
     let own = is_own(&s.vfs, &s.settings.mod_folder, &place);
-    let who = if woman { "Voice to a woman" } else { "Voice" };
+    let who = if woman { "Voice (female player)" } else { "Voice" };
     let key = |what: &str| format!("line-voice-{what}-{}", u8::from(woman));
     let (words, warn) = match &voice {
-        None if woman => ("None: a woman reads this line without hearing it.", true),
-        None => ("None: the line is only read.", false),
-        Some(v) if !v.lips => ("The mouth stays closed: no lip sync.", true),
-        Some(_) if own => ("Yours, with lip sync", false),
-        Some(_) => ("The game's own", false),
+        None if woman => ("No audio for female player line (subtitles only).", true),
+        None => ("No voice audio (subtitles only).", false),
+        Some(v) if !v.lips => ("Missing lip sync (.lip file).", true),
+        Some(_) if own => ("Mod audio with lip sync", false),
+        Some(_) => ("Vanilla audio", false),
     };
     let mut buttons = row().gap(6.0).center_y();
     if let Some(v) = &voice {
         let (file, sound) = (v.sound.clone(), v.sound.clone());
-        buttons = buttons.child(icon_button(k, &key("hear"), &theme::PLAY, "Hear it", move |s, _| s.play_sound(&file)));
+        buttons = buttons.child(icon_button(k, &key("hear"), &theme::PLAY, "Play", move |s, _| s.play_sound(&file)));
         if own {
             let place = place.clone();
-            buttons = buttons.child(icon_button(k, &key("remove"), &theme::TRASH, "Take the recording out of your mod", move |s, _| s.take_voice_away(&place)));
+            buttons = buttons.child(icon_button(k, &key("remove"), &theme::TRASH, "Revert to vanilla", move |s, _| s.take_voice_away(&place)));
         }
         if v.lips {
-            buttons = buttons.child(small(k, &key("lips"), "Lip sync…", "Shows how the mouth moves", false, move |s, _| s.open_voices(Some(&sound))));
+            buttons = buttons.child(small(k, &key("lips"), "Lip sync…", "Open in Voices & lip sync editor", false, move |s, _| s.open_voices(Some(&sound))));
         } else {
             let words = said.clone();
-            buttons = buttons.child(small(k, &key("make"), "Make lip sync", "Listens to the recording and writes how the mouth moves", true, move |s, _| s.make_lips(vec![(sound.clone(), Some(words.clone()))])));
+            buttons = buttons.child(small(k, &key("make"), "Generate lip sync", "Analyze audio and write a .lip file", true, move |s, _| s.make_lips(vec![(sound.clone(), Some(words.clone()))])));
         }
     }
     let label = if voice.is_some() { "Replace…" } else { "Add voice…" };
-    buttons = buttons.child(small(k, &key("add"), label, "A recording: WAV, MP3, OGG, FLAC or M4A. The lips move to it by themselves", false, move |_, tx| choose_recording(tx, place.clone(), Some(said.clone()))));
+    buttons = buttons.child(small(k, &key("add"), label, "Import WAV, MP3, OGG, FLAC, or M4A and generate lip sync automatically", false, move |_, tx| choose_recording(tx, place.clone(), Some(said.clone()))));
     let color = if warn { k.c.warning.fg } else { k.c.text_muted };
     Some(
         col()
@@ -598,7 +598,7 @@ mod tests {
     fn voices_have_names_people_know() {
         let name = |p: &str| name_of(p).0;
         assert_eq!(name_of("sound/character/dlg/santa monica/mercurio/line11_col_e.mp3"), ("mercurio, line 11".into(), "santa monica".into()));
-        assert_eq!(name("sound/character/dlg/a/b/line5_col_f_own.wav"), "b, line 5 (to a woman)");
+        assert_eq!(name("sound/character/dlg/a/b/line5_col_f_own.wav"), "b, line 5 (female player)");
         assert_eq!(name("sound/character/male/target_reacquired_6.wav"), "target reacquired 6");
         assert!(is_recording(Path::new("a/b.MP3")) && !is_recording(Path::new("a.fbx")));
     }

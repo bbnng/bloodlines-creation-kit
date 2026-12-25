@@ -17,44 +17,43 @@ haven't set them up yet.
 
 ### Open the map
 
-1. On the start page, click **Start a mod…**, enter `lost_watch`, and click **Make this mod**.
-2. Click **Open a map**, search for `diner`, and open **Santa Monica (Surfside Diner)**.
+1. On the start page, click **New mod…**, enter `lost_watch`, and click **Create mod**.
+2. Click **Open map**, search for `diner`, and open **Santa Monica (Surfside Diner)**.
 
 You will see two thugs standing in the diner in the editor. They belong to a later story event and stay hidden in-game
 until then. Many Bloodlines maps contain dormant entities like this, so you can safely ignore them.
 
 ### Place Walter
 
-1. In the right-hand panel, click **Add a character**.
-2. Search for `blueblood_male`, select it, and click **Use this one**.
+1. In the right-hand panel, click **Add character**.
+2. Search for `blueblood_male`, select it, and click **Select**.
 
    ![Choosing what he looks like](images/choose-look.png)
 
 3. Walter spawns near the entrance. Press **G**, move the cursor to an open spot on the floor near the middle of the
    room, and click to place him.
 4. Rotate him to face the door: press **R**, type `180`, and press Enter.
-5. In the inspector on the right, set his **Name** to `walter` and check **Cannot be killed** so the quest cannot be
-   broken by his death.
+5. In the inspector on the right, set his **Name** to `walter` and check **Essential (cannot die)** so the quest cannot
+   be broken by his death.
 
 ![Walter in the diner](images/walter.jpg)
 
 ### Write his dialogue
 
-1. In the **Conversation** row on the right, click the folder icon, select **New conversation…**, and click **Start
-   writing**.
+1. In the **Conversation** row on the right, click the folder icon, select **New conversation…**, and click **Create**.
 2. Replace the placeholder text in the first line with:
 
    > You there. You haven't seen a silver watch, have you? It was my father's.
 
-3. Under **The player's replies** on the right, click **+** and enter:
+3. Under **Player replies** on the right, click **+** and enter:
 
    > Where did you lose it?
 
-4. Click **Add a line for it** to write Walter's response:
+4. Click **Add response line** to write Walter's response:
 
    > Right here, tonight. I only went to the counter and back.
 
-5. Click **+** under **The player's replies** and enter `I'll look around.`
+5. Click **+** under **Player replies** and enter `I'll look around.`
 6. Select Walter's "Right here, tonight…" line in the list, click **+** again, and add `Not my problem.`
 7. Select Walter's opening line, click **+**, and add `No. Good luck.`
 
@@ -79,10 +78,10 @@ Close the game once you have verified it works, then continue to Part 2.
 New items are created by cloning an existing item of the same type.
 
 1. Open **Tools > Items**, search for `watch`, and select **Fancy Watch**.
-2. Click **New item like this…**, enter `Walter's Watch` for **Name in the game**, and click **Create item**.
+2. Click **Clone item…**, enter `Walter's Watch` for **Display name**, and click **Create item**.
 3. Set the **Description** to: `An old silver watch. On the back: "For Walter, from Dad".`
-4. Uncheck **Can be dropped and sold** so the player cannot accidentally lose or vendor the quest item, and uncheck
-   **Several in one place**.
+4. Uncheck **Droppable / sellable** so the player cannot accidentally lose or vendor the quest item, and uncheck
+   **Stackable**.
 
 ![The new item](images/item-watch.png)
 
@@ -90,7 +89,7 @@ New items are created by cloning an existing item of the same type.
 
 1. Switch back to the **Santa Monica (Surfside Diner)** tab.
 2. Fly over to the counter (hold right-click and use **W A S D**) and aim the camera at the floor between two stools.
-3. Switch to the **Walter's Watch** tab and click **Put into the map** on the right. The watch spawns where your camera
+3. Switch to the **Walter's Watch** tab and click **Place in map** on the right. The watch spawns where your camera
    was aimed.
 
 ![The watch on the floor](images/watch-in-map.jpg)
@@ -102,25 +101,25 @@ If it needs repositioning, select it and press **G**.
 Quests are broken into stages. Here we need three: looking for the watch, finding it, and returning it.
 
 1. Open **Tools > Quests** and click **New quest…**.
-2. Name it `The Lost Watch`, keep the hub set to **Santa Monica**, and click **Make it**.
-3. Select the first stage and enter its journal text under **In the journal**:
+2. Name it `The Lost Watch`, keep the hub set to **Santa Monica**, and click **Create quest**.
+3. Select the first stage and enter its journal text under **Journal entry**:
 
    > Walter lost his father's watch in the Surfside Diner. He was only at the counter.
 
-4. Click **Add a stage** and enter:
+4. Click **Add stage** and enter:
 
    > You found the watch. Walter will be glad to have it back.
 
-5. Click **Add a stage** once more and enter:
+5. Click **Add stage** once more and enter:
 
    > You gave Walter his watch back.
 
-   For this final stage, select **Success**, set **Experience points** to `1`, and set **Money** to `50`.
+   For this final stage, select **Success**, set **XP reward** to `1`, and set **Money ($)** to `50`.
 
 ![The finished quest](images/quest.png)
 
-Each stage lists everything in the game that triggers it. Right now they all say "Nothing in the game moves the quest
-here", which we will wire up next.
+Each stage lists everything in the game that triggers it. Right now they all say "No triggers set this stage yet.",
+which we will wire up next.
 
 ## Part 4: Connecting everything
 
@@ -129,18 +128,18 @@ Quests never advance automatically; you have to trigger each stage from a dialog
 ### Stage 1: Accepting the quest
 
 1. Open the **walter.dlg** tab and select the player reply `I'll look around.`
-2. Under **What happens** on the right, choose **Add… > Move a quest on**.
-3. Click **Choose…** and select **The Lost Watch** (stage 1 is selected by default).
+2. Under **Actions** on the right, choose **Add… > Set quest stage**.
+3. Click **Select…** and select **The Lost Watch** (stage 1 is selected by default).
 
 ### Stage 2: Finding the watch
 
 1. Switch to the diner map tab and select the watch on the floor.
 2. Click **+** next to **Connections** in the right-hand panel.
-3. Under **When**, choose **When the player picks it up**.
-4. Under **Only if**, choose **Add… > Quest** and select **The Lost Watch** (leaving it set to **is** stage 1, so the
-   journal only updates if Walter has already asked for help).
-5. Under **What else happens**, choose **Add… > Move a quest on**, pick **The Lost Watch**, and set it to stage 2.
-6. Click **Done**. Leave **Tell this object** blank.
+3. Under **Output event**, choose **When picked up**.
+4. Under **Conditions**, choose **Add… > Quest stage** and select **The Lost Watch** (leaving it set to **is** stage 1,
+   so the journal only updates if Walter has already asked for help).
+5. Under **Additional actions**, choose **Add… > Set quest stage**, pick **The Lost Watch**, and set it to stage 2.
+6. Click **Done**. Leave **Target entity** blank.
 
 ![The connection on the watch](images/connection.png)
 
@@ -150,16 +149,16 @@ Quests never advance automatically; you have to trigger each stage from a dialog
 
    > That's it! My father's watch! Here, take this.
 
-2. Click **+** under **The player's replies** and add `Glad I could help.`
-3. Under **What happens**, add two actions:
-   - **Take an item**: Walter's Watch
-   - **Move a quest on**: The Lost Watch, stage 3
+2. Click **+** under **Player replies** and add `Glad I could help.`
+3. Under **Actions**, add two actions:
+   - **Remove item**: Walter's Watch
+   - **Set quest stage**: The Lost Watch, stage 3
 
    ![What happens with this reply](images/reply-actions.png)
 
 4. Right now nothing leads to this line. Select "That's it! My father's watch!…" in the list and click **+** next to
-   **Comes after** to add a start condition.
-5. Under **Only if**, choose **Add… > Has the item** and pick **Walter's Watch**.
+   **Linked from** to add a start condition.
+5. Under **Conditions**, choose **Add… > Has item** and pick **Walter's Watch**.
 
    ![The rule for how the conversation starts](images/start-rule.png)
 
@@ -170,10 +169,10 @@ Walter will now open with this line whenever the player is carrying his watch.
 Without a couple of extra start rules, Walter would keep repeating his first line every time you talk to him. Add two
 more lines using the same steps:
 
-| New line | Reply | Start rule (**Only if**) |
+| New line | Reply | Start rule (**Conditions**) |
 |---|---|---|
-| Any luck with my watch? | Still looking. | **Quest** The Lost Watch **is** stage 1 |
-| It keeps perfect time. Thank you. | Take care, Walter. | **Quest** The Lost Watch **is** stage 3 |
+| Any luck with my watch? | Still looking. | **Quest stage** The Lost Watch **is** stage 1 |
+| It keeps perfect time. Thank you. | Take care, Walter. | **Quest stage** The Lost Watch **is** stage 3 |
 
 Switch to **Tree** view at the top to see the full conversation flow:
 

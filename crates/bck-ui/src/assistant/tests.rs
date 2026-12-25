@@ -488,5 +488,5 @@ fn replacing_in_the_whole_mod() {
     assert!(d.ask("read_file", json!({ "path": "python/a.py" })).unwrap().as_str().unwrap().contains("G.Newer = 3"));
     d.ask("replace_text", json!({ "undo": true })).unwrap();
     assert!(d.ask("read_file", json!({ "path": "blse/scripts/s.py" })).unwrap().as_str().unwrap().contains("G.Old = 1"));
-    assert!(d.ask("replace_text", json!({ "undo": true })).unwrap_err().contains("Nothing was replaced"));
+    assert!(d.ask("replace_text", json!({ "undo": true })).unwrap_err().contains("No replacement to undo"));
 }

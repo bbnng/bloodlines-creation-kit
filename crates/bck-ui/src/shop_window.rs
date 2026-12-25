@@ -107,12 +107,12 @@ impl EditorState {
     /// Makes a merchant with nothing to sell and shows it.
     pub fn new_shop(&mut self, name: &str) -> Result<(), String> {
         self.open_shops();
-        let d = front(self).ok_or("The file with the merchants cannot be read.")?;
+        let d = front(self).ok_or("Could not open vendors.txt.")?;
         let all = crate::data_doc::merchants(d.file().nodes(), "");
         if let Some(problem) = merchant_problem(&all, name) {
             return Err(problem);
         }
-        let list = d.file().nodes().iter().position(|n| n.named("VendorData")).ok_or("The file with the merchants has no list of them.")?;
+        let list = d.file().nodes().iter().position(|n| n.named("VendorData")).ok_or("VendorData block not found in vendors.txt.")?;
         d.edit(None, |file| file.add(&[list], shop_entry(name)));
         d.select_shop(Some(name));
         Ok(())
@@ -164,7 +164,7 @@ impl EditorState {
         let name = name.text.trim().to_owned();
         match self.new_shop(&name) {
             Ok(()) => self.dialog = None,
-            Err(e) => self.tell(Tone::Bad, "The merchant was not made", e),
+            Err(e) => self.tell(Tone::Bad, "Could not create merchant", e),
         }
     }
 }
@@ -173,8 +173,8 @@ impl EditorState {
 
 /// The middle of the window: all merchants, and the goods of the chosen one.
 pub fn view(doc: &DataDoc, pane: &ShopPane, s: &EditorState, k: &'static Kit, layer: &mut Vec<El>) -> El {
-    let faces = SegmentedControl::new(&["Goods", "File"], Some(usize::from(pane.as_entries)))
-        .label("How merchants are shown")
+    let faces = SegmentedControl::new(&["Inventory", "File"], Some(usize::from(pane.as_entries)))
+        .label("View mode")
         .segment_size(68.0, 24.0)
         .on_pick(|s: &mut EditorState, i, _| {
             if let Some(p) = front(s).and_then(|d| d.shops.as_mut()) {
@@ -185,18 +185,18 @@ pub fn view(doc: &DataDoc, pane: &ShopPane, s: &EditorState, k: &'static Kit, la
         .key("shop-faces");
     let top = row().w_full().px(PAD).py(8.0).gap(12.0).center_y();
     if pane.as_entries {
-        let bar = top.child(hint(k, "The file as it is, for what this window does not show.").grow(1.0).min_w(0.0)).child(faces);
+        let bar = top.child(hint(k, "Raw key-value entries for fields not shown in the merchant editor.").grow(1.0).min_w(0.0)).child(faces);
         return col().w_full().h_full().child(bar).child(line(k)).child(el().w_full().grow(1.0).min_h(0.0).child(crate::data_doc::entries_view(doc, k)));
     }
     let new = Button::new("New merchant…")
         .control_size(ControlSize::Small)
-        .help("Any character of a map can be one, by their name")
+        .help("Create a vendor inventory matched to an NPC's targetname")
         .on_press(|s: &mut EditorState, _: &mut Tx| s.dialog = Some(Dialog::NewShop(TextEdit::default())));
     let top = top.child(new.build(k).key("new-shop")).child(el().grow(1.0)).child(faces);
     let chosen = doc.shop().map(|c| c.1.to_owned()).unwrap_or_default();
     let goods = match doc.shop() {
         Some((_, name, node)) => goods_view(name, node, pane, s, k, layer),
-        None => hint(k, "Pick a merchant in the list.").padding(16.0),
+        None => hint(k, "Select a merchant from the list.").padding(16.0),
     };
     let body = row()
         .w_full()
@@ -212,7 +212,7 @@ fn shop_list(doc: &DataDoc, chosen: &str, k: &'static Kit) -> El {
     // a few "merchants" are pedestals and boxes that the player puts things on
     let (people, other): (Vec<_>, Vec<_>) = shops_in(doc.file().nodes()).partition(|s| !s.2.get("VendorImage").is_some_and(|i| i.to_ascii_lowercase().contains("generalinven")));
     let mut list = col().w_full().padding(8.0);
-    for (title, all) in [("Merchants", people), ("Pedestals and boxes", other)] {
+    for (title, all) in [("Merchants", people), ("Containers & pedestals", other)] {
         if all.is_empty() {
             continue;
         }
@@ -238,12 +238,12 @@ fn shop_list(doc: &DataDoc, chosen: &str, k: &'static Kit) -> El {
 
 fn goods_view(name: &str, node: &Node, pane: &ShopPane, s: &EditorState, k: &'static Kit, layer: &mut Vec<El>) -> El {
     let mut out = col().key(format!("goods-of-{name}")).w_full().max_w(760.0).padding(16.0).gap(20.0);
-    let add = Button::new("Add goods…").variant(ButtonVariant::Neutral).control_size(ControlSize::Small).on_press(|s: &mut EditorState, _: &mut Tx| {
+    let add = Button::new("Add items…").variant(ButtonVariant::Neutral).control_size(ControlSize::Small).on_press(|s: &mut EditorState, _: &mut Tx| {
         s.dialog = Some(Dialog::Goods(TextEdit::default()));
     });
-    let help = "Prices are set on the items. A player who cannot haggle pays 1.8 times as much.";
+    let help = "Prices are set on each item. Base markup is 1.8x before Haggle.";
     out = out.child(row().w_full().gap(12.0).center_y().child(hint(k, help).grow(1.0).min_w(0.0)).child(add.build(k).key("add-goods")));
-    for (title, ammo) in [("Goods", false), ("Ammunition, for who has the weapon", true)] {
+    for (title, ammo) in [("Stock", false), ("Ammo (sold if player owns the gun)", true)] {
         let mut part = section(k, title).gap(4.0);
         let mut any = false;
         for (n, r) in pane.rows.iter().enumerate().filter(|(_, r)| r.goods.ammo == ammo) {
@@ -253,7 +253,7 @@ fn goods_view(name: &str, node: &Node, pane: &ShopPane, s: &EditorState, k: &'st
         if any {
             out = out.child(part);
         } else if !ammo {
-            out = out.child(part.child(hint(k, "Nothing yet.")));
+            out = out.child(part.child(hint(k, "No items stocked yet.")));
         }
     }
     let mut pictures: Vec<String> = Vec::new();
@@ -269,7 +269,7 @@ fn goods_view(name: &str, node: &Node, pane: &ShopPane, s: &EditorState, k: &'st
         s,
         k,
         "shop-picture".into(),
-        "Picture of the shop",
+        "Shop icon",
         picture_words(&now),
         Some(&now),
         move || pictures.iter().map(|p| (p.clone(), picture_words(p), String::new())).collect(),
@@ -280,7 +280,7 @@ fn goods_view(name: &str, node: &Node, pane: &ShopPane, s: &EditorState, k: &'st
         },
         layer,
     );
-    let picture = row().w_full().gap(12.0).center_y().child(muted(k, "Picture of the shop").w(170.0)).child(row().w(260.0).child(pick));
+    let picture = row().w_full().gap(12.0).center_y().child(muted(k, "Shop icon").w(170.0)).child(row().w(260.0).child(pick));
     out.child(line(k)).child(picture)
 }
 
@@ -308,10 +308,10 @@ fn goods_row(n: usize, r: &Row, s: &EditorState, k: &'static Kit, layer: &mut Ve
         .radius(k.radius.sm)
         .fill(k.c.layer_01)
         .hover(k.c.hover)
-        .help(format!("{item}\nClick to open it"))
+        .help(format!("{item}\nClick to open item"))
         .on_press(move |s: &mut EditorState| s.open_item(&item))
         .child(text(r.name.clone()).font(k.ty.ui_compact).color(k.c.text_base).truncate().grow(1.0).min_w(0.0))
-        .child(muted(k, if r.goods.state > 0 { "special offer" } else { "" }).help("Only there when a script opens the shop with a special state"))
+        .child(muted(k, if r.goods.state > 0 { "special stock" } else { "" }).help("Only visible when opened with a special vendor state"))
         .child(muted(k, r.price.clone()).color(k.c.text_faint));
     let from = r.goods.from;
     let options = move || {
@@ -324,9 +324,9 @@ fn goods_row(n: usize, r: &Row, s: &EditorState, k: &'static Kit, layer: &mut Ve
             d.change_shop(|file, shop| file.set(&[shop[0], shop[1], at], "MinStage", Some(v)));
         }
     };
-    let when = dropdown(s, k, format!("goods-from-{n}"), "From when on it is there", story_words(from), Some(&from.to_string()), options, set, layer);
+    let when = dropdown(s, k, format!("goods-from-{n}"), "Available from", story_words(from), Some(&from.to_string()), options, set, layer);
     let out = row().w_full().gap(8.0).center_y().child(name).child(row().grow(0.7).flex_basis(0.0).min_w(0.0).max_w(270.0).child(when));
-    out.child(icon_button(k, &format!("goods-remove-{n}"), &theme::TRASH, "Sell it no more", move |s, _| {
+    out.child(icon_button(k, &format!("goods-remove-{n}"), &theme::TRASH, "Remove item", move |s, _| {
         if let Some(d) = front(s) {
             d.change_shop(|file, shop| file.remove(&[shop[0], shop[1], at]));
         }
@@ -335,18 +335,18 @@ fn goods_row(n: usize, r: &Row, s: &EditorState, k: &'static Kit, layer: &mut Ve
 
 /// The right panel: who the merchant is.
 pub fn side_view(doc: &DataDoc, pane: &ShopPane, s: &EditorState, k: &'static Kit) -> El {
-    let Some((_, name, node)) = doc.shop() else { return hint(k, "Pick a merchant in the list.") };
+    let Some((_, name, node)) = doc.shop() else { return hint(k, "Select a merchant from the list.") };
     let mut head = row().w_full().gap(10.0).center_y();
     if let Some(pixels) = &pane.picture.1 {
         head = head.child(el().size(40.0, 40.0).radius(k.radius.sm).pixels_fit(pixels, SurfaceFit::Fit));
     }
     let count = goods_of(node).len();
-    head = head.child(col().grow(1.0).min_w(0.0).child(heading(k, name.to_owned())).child(muted(k, format!("Sells {}", plural(count, "thing")))));
-    let mut places = col().w_full().gap(2.0).child(muted(k, "Where they are"));
+    head = head.child(col().grow(1.0).min_w(0.0).child(heading(k, name.to_owned())).child(muted(k, plural(count, "item"))));
+    let mut places = col().w_full().gap(2.0).child(muted(k, "NPC locations"));
     match s.texts.as_deref() {
-        None => places = places.child(hint(k, "Looking through the game…")),
+        None => places = places.child(hint(k, "Searching maps…")),
         Some(_) if pane.places.is_empty() => {
-            places = places.child(hint(k, format!("Nowhere yet. A character in a map gets these goods when their name is {name}.")));
+            places = places.child(hint(k, format!("Not assigned to an NPC yet. Set an NPC's Name to '{name}' in a map.")));
         }
         Some(texts) => {
             for (i, found) in pane.places.iter().take(PLACES).enumerate() {
@@ -359,7 +359,7 @@ pub fn side_view(doc: &DataDoc, pane: &ShopPane, s: &EditorState, k: &'static Ki
         .child(line(k))
         .child(places)
         .child(line(k))
-        .child(hint(k, "The shop opens from a conversation: a reply with What happens > Open their shop."))
+        .child(hint(k, "Open this shop from dialogue using Actions > Open shop."))
 }
 
 /// The window that puts items among the goods.
@@ -418,9 +418,9 @@ pub fn goods_dialog(s: &EditorState, k: &'static Kit, search: &TextEdit, layer: 
         }
     }
     if items.is_empty() {
-        list = list.child(theme::empty(k, "Nothing found", "No item has all these words in its name."));
+        list = list.child(theme::empty(k, "No matches", "No items match your search."));
     }
-    rune_kit::Dialog::new("goods", format!("What {name} sells"))
+    rune_kit::Dialog::new("goods", format!("Inventory: {name}"))
         .open(true)
         .on_close(dialogs::close)
         .width(560.0)
@@ -429,7 +429,7 @@ pub fn goods_dialog(s: &EditorState, k: &'static Kit, search: &TextEdit, layer: 
         .body_scrollable(false)
         .child(col().w_full().h_full().child(el().w_full().px(16.0).pb(8.0).child(field)).child(line(k)).child(theme::scrolling(k, "goods-all", list)))
         .footer(footer([
-            hint(k, plural(sold.len(), "thing")).grow(1.0),
+            hint(k, plural(sold.len(), "item")).grow(1.0),
             button(k, "Done", ButtonVariant::Contrast, false, |s, _| dialogs::close(s)),
         ]))
         .build(k, layer);
@@ -457,7 +457,7 @@ pub fn new_view(s: &EditorState, k: &'static Kit, name: &TextEdit, layer: &mut V
         .key("shop-name");
     let note = match problem.as_ref().filter(|_| typed) {
         Some(p) => hint(k, p.clone()).color(k.c.danger.fg),
-        None => hint(k, "The name of a character in a map. The game finds the goods by it."),
+        None => hint(k, "Must match the targetname of an NPC in a map."),
     };
     rune_kit::Dialog::new("new-shop", "New merchant")
         .open(true)

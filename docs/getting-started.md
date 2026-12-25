@@ -30,8 +30,8 @@ select the directory containing `Vampire.exe`.
 
 ## Creating a mod
 
-Click **Start a mod…** on the start page and enter a folder name using lowercase letters, numbers, and underscores (for
-example, `my_first_mod`), then click **Make this mod**.
+Click **New mod…** on the start page and enter a folder name using lowercase letters, numbers, and underscores (for
+example, `my_first_mod`), then click **Create mod**.
 
 ![Giving the mod a name](images/new-mod.png)
 
@@ -40,7 +40,7 @@ your installation. To switch to a different mod later, click the active mod name
 
 ## Interface overview
 
-Click **Open a map** and pick a level to open the main workspace:
+Click **Open map** and pick a level to open the main workspace:
 
 ![The editor with a map open](images/editor.jpg)
 
@@ -64,7 +64,7 @@ Viewport controls follow Blender conventions:
 | Hold **right mouse button** + **W A S D** | Fly through the map (**Q**/**E** for down/up, **Shift** for faster movement) |
 | Press **F** | Focus the camera on the current selection |
 
-If you ever lose your bearings, press <kbd>Home</kbd> to reset the view. See **Help > Keyboard and mouse** for the full
+If you ever lose your bearings, press <kbd>Home</kbd> to reset the view. See **Help > Keyboard & mouse** for the full
 shortcut reference.
 
 ## Undo and crash recovery

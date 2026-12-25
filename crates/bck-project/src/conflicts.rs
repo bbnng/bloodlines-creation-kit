@@ -293,12 +293,12 @@ impl Conflict {
     pub fn sentence(&self) -> String {
         let (loser, winner) = (&self.loser, &self.winner);
         match &self.clash {
-            Clash::WholeFile => format!("{winner} brings its own copy, so the one of {loser} is not used"),
-            Clash::Value { key, lost, wins: Some(wins) } => format!("{key}: {winner} sets \"{wins}\", {loser} wanted \"{lost}\""),
-            Clash::Value { key, lost, wins: None } => format!("{key}: {winner} takes out \"{lost}\" of {loser}"),
-            Clash::Removed => format!("{winner} removes it, {loser} changes it"),
-            Clash::NotFound => format!("{loser} does not find it any more, because {winner} changed it first"),
-            Clash::SameItem => format!("{winner} and {loser} both make this item; the one of {winner} counts"),
+            Clash::WholeFile => format!("{winner} replaces the entire file, overriding {loser}"),
+            Clash::Value { key, lost, wins: Some(wins) } => format!("{key}: {winner} sets \"{wins}\", overriding {loser}'s \"{lost}\""),
+            Clash::Value { key, lost, wins: None } => format!("{key}: {winner} removes {loser}'s \"{lost}\""),
+            Clash::Removed => format!("{winner} removes it while {loser} edits it"),
+            Clash::NotFound => format!("{loser} can no longer match it because {winner} modified it first"),
+            Clash::SameItem => format!("Both {winner} and {loser} define this item; {winner} wins"),
         }
     }
 }
@@ -365,20 +365,20 @@ mod tests {
         assert_eq!(
             short,
             [
-                "dlg/a.dlg | Line 1 | Text: b sets \"Howdy\", a wanted \"Hello\"",
-                "maps/m.bsp | trip (npc) | origin: b sets \"9 9 9\", a wanted \"5 5 5\"",
-                "maps/m.bsp | d1 (door) | b removes it, a changes it",
-                "maps/m.bsp | d2 (door) | b does not find it any more, because a changed it first",
-                "python/x.py |  | b brings its own copy, so the one of a is not used",
-                "vdata/items/item_w_new.txt | item_w_new | a and b both make this item; the one of a counts",
-                "vdata/q.txt | Table / Quest \"A\" | XP: b sets \"9\", a wanted \"5\"",
+                "dlg/a.dlg | Line 1 | Text: b sets \"Howdy\", overriding a's \"Hello\"",
+                "maps/m.bsp | trip (npc) | origin: b sets \"9 9 9\", overriding a's \"5 5 5\"",
+                "maps/m.bsp | d1 (door) | b removes it while a edits it",
+                "maps/m.bsp | d2 (door) | b can no longer match it because a modified it first",
+                "python/x.py |  | b replaces the entire file, overriding a",
+                "vdata/items/item_w_new.txt | item_w_new | Both a and b define this item; a wins",
+                "vdata/q.txt | Table / Quest \"A\" | XP: b sets \"9\", overriding a's \"5\"",
             ]
         );
         assert_eq!(found[1].place, Some(0));
         assert_eq!(found[2].place, None);
         // the other way round, and with one of them off
         mods.reverse();
-        assert!(find_conflicts(&vfs, &mods).iter().any(|c| c.sentence() == "origin: a sets \"5 5 5\", b wanted \"9 9 9\""));
+        assert!(find_conflicts(&vfs, &mods).iter().any(|c| c.sentence() == "origin: a sets \"5 5 5\", overriding b's \"9 9 9\""));
         mods[0].enabled = false;
         assert!(find_conflicts(&vfs, &mods).is_empty());
         fs::remove_dir_all(&root).unwrap();

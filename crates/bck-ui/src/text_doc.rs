@@ -146,7 +146,7 @@ pub fn view(doc: &TextDoc, k: &'static Kit) -> El {
         })
         .build(theme::flat_kit())
         .key(format!("text-{}", doc.path));
-    let note = "Saving puts the whole file into your mod, where it replaces the game's.";
+    let note = "Saving writes the full file into your mod, overriding the vanilla copy.";
     let top = row().w_full().px(PAD).py(8.0).gap(12.0).center_y().fill(k.c.page).child(muted(k, note));
     col()
         .key("text-doc")

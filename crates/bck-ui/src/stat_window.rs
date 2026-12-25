@@ -157,7 +157,7 @@ impl EditorState {
         let sheets = self.catalog.as_deref().map(|c| &c.sheets);
         let found = sheets.and_then(|s| s.get(name).or(s.iter().next())).map(|s| (s.path.clone(), s.name.clone()));
         let Some((path, name)) = found else {
-            return self.tell(Tone::Bad, "No stats found", "The game's vdata/system/npctemplate files are missing or have a mistake.");
+            return self.tell(Tone::Bad, "No stat templates found", "The game's vdata/system/npctemplate files are missing or invalid.");
         };
         // it takes the place of a file that was only looked at
         let left = self.front.filter(|f| {
@@ -192,7 +192,7 @@ impl EditorState {
     pub fn add_stats(&mut self, from: &str, name: &str) -> Result<(), String> {
         let folder = self.settings.mod_folder.trim().to_owned();
         if folder.is_empty() {
-            return Err("Choose a mod first (File > Choose mod).".into());
+            return Err("Select a mod first (File > Select mod).".into());
         }
         self.need_catalog();
         let sheets = self.catalog.as_deref().map(|c| c.sheets.clone()).unwrap_or_default();
@@ -201,7 +201,7 @@ impl EditorState {
         }
         let path = sheet_file(&folder);
         self.open_doc_as(&path, true);
-        let d = front(self).filter(|d| d.path.eq_ignore_ascii_case(&path)).ok_or("The mod's file with stats cannot be opened.")?;
+        let d = front(self).filter(|d| d.path.eq_ignore_ascii_case(&path)).ok_or("Could not open the mod's stat template file.")?;
         d.rewrite(|file| add_sheet(&sheets, file, from, name))?;
         d.select_sheet(Some(name));
         if let Some(pane) = &mut d.stats {
@@ -223,7 +223,7 @@ impl EditorState {
                     self.refresh();
                 }
             }
-            Err(e) => self.tell(Tone::Bad, "The stats were not made", e),
+            Err(e) => self.tell(Tone::Bad, "Failed to create stat template", e),
         }
     }
 }
@@ -245,8 +245,8 @@ pub fn users(texts: &bck_project::GameText, name: &str) -> Vec<Found> {
 
 /// The middle of the window: all stats, and the chosen ones as a form.
 pub fn view(doc: &DataDoc, pane: &StatPane, s: &EditorState, k: &'static Kit) -> El {
-    let faces = SegmentedControl::new(&["Stats", "File"], Some(usize::from(pane.as_entries)))
-        .label("How the stats are shown")
+    let faces = SegmentedControl::new(&["Form", "Raw"], Some(usize::from(pane.as_entries)))
+        .label("View mode")
         .segment_size(68.0, 24.0)
         .on_pick(|s: &mut EditorState, i, _| {
             if let Some(p) = front(s).and_then(|d| d.stats.as_mut()) {
@@ -257,15 +257,15 @@ pub fn view(doc: &DataDoc, pane: &StatPane, s: &EditorState, k: &'static Kit) ->
         .key("stat-faces");
     let top = row().w_full().px(PAD).py(8.0).gap(12.0).center_y();
     if pane.as_entries {
-        let bar = top.child(hint(k, "The file as it is, for what this window does not show.").grow(1.0).min_w(0.0)).child(faces);
+        let bar = top.child(hint(k, "Raw key-value entries for fields not shown in the form view.").grow(1.0).min_w(0.0)).child(faces);
         return col().w_full().h_full().child(bar).child(line(k)).child(el().w_full().grow(1.0).min_h(0.0).child(crate::data_doc::entries_view(doc, k)));
     }
-    let search = theme::search(&s.stat_search, "Search stats").on_edit(|s: &mut EditorState| &mut s.stat_search).build(k).key("stat-search");
+    let search = theme::search(&s.stat_search, "Search stat templates").on_edit(|s: &mut EditorState| &mut s.stat_search).build(k).key("stat-search");
     let chosen = doc.sheet().map(|c| c.1.to_owned()).unwrap_or_default();
     let from = chosen.clone();
-    let new = Button::new("New stats like these…")
+    let new = Button::new("Clone stats…")
         .control_size(ControlSize::Small)
-        .help("Makes stats of your own that start as a copy of these")
+        .help("Create a new stat template copied from this one")
         .on_press(move |s: &mut EditorState, _: &mut Tx| s.new_sheet(&from, Vec::new()));
     let top = top.child(el().w(236.0).child(search)).child(new.build(k).key("new-stats")).child(el().grow(1.0)).child(faces);
     let body = row()
@@ -289,12 +289,12 @@ pub fn grouped(s: &EditorState, words: &str) -> Vec<(&'static str, String, Strin
     let group = |s: &Sheet| (!s.path.eq_ignore_ascii_case(&own)).then(|| catalog.sheets.kind_of(s));
     let mut all: Vec<_> = catalog.sheets.iter().filter(fits).map(|s| (group(s), s.shown(), s.name.clone())).collect();
     all.sort_by_key(|a| (a.0, a.1.to_lowercase()));
-    all.into_iter().map(|(kind, shown, name)| (kind.map_or("In your mod", SheetKind::label), shown, name)).collect()
+    all.into_iter().map(|(kind, shown, name)| (kind.map_or("In mod", SheetKind::label), shown, name)).collect()
 }
 
 fn stat_list(chosen: &str, s: &EditorState, k: &'static Kit) -> El {
     if s.catalog.is_none() {
-        return theme::empty(k, "Reading the stats…", "");
+        return theme::empty(k, "Loading stat templates…", "");
     }
     let mut changed: Vec<&str> = Vec::new();
     for d in &s.docs {
@@ -308,7 +308,7 @@ fn stat_list(chosen: &str, s: &EditorState, k: &'static Kit) -> El {
     }
     let all = grouped(s, &s.stat_search.text);
     if all.is_empty() {
-        return theme::empty(k, "Nothing found", "No stats have all these words in their name.");
+        return theme::empty(k, "No matches", "No stat templates match your search.");
     }
     // `None`: a heading, with how many follow
     let mut rows: Vec<(String, String, Option<bool>)> = Vec::new();
@@ -349,7 +349,7 @@ fn stat_list(chosen: &str, s: &EditorState, k: &'static Kit) -> El {
 
 fn form(doc: &DataDoc, pane: &StatPane, s: &EditorState, k: &'static Kit) -> El {
     let (Some((_, name, node)), Some(catalog)) = (doc.sheet(), s.catalog.as_deref()) else {
-        return hint(k, "Pick stats in the list.").padding(16.0);
+        return hint(k, "Select a stat template from the list.").padding(16.0);
     };
     let mut out = col().key(format!("stat-form-{name}")).w_full().max_w(760.0).padding(16.0).gap(20.0);
     for (n, part) in Part::ALL.into_iter().enumerate() {
@@ -432,14 +432,14 @@ pub fn in_short(sheets: &Sheets, name: &str) -> String {
 
 /// The right panel: what these stats are, and who has them.
 pub fn side_view(doc: &DataDoc, pane: &StatPane, s: &EditorState, k: &'static Kit) -> El {
-    let Some((_, name, _)) = doc.sheet() else { return hint(k, "Pick stats in the list.") };
+    let Some((_, name, _)) = doc.sheet() else { return hint(k, "Select a stat template from the list.") };
     let sheet = s.catalog.as_deref().and_then(|c| c.sheets.get(name));
     let title = sheet.map_or_else(|| name.to_owned(), |s| s.shown());
     let mut out = col()
         .child(heading(k, title))
         .child(text(name.to_owned()).font(k.ty.small).color(k.c.text_muted).selectable(true).truncate())
         .child(line(k));
-    let mut places = col().w_full().gap(2.0).child(muted(k, "Who has them"));
+    let mut places = col().w_full().gap(2.0).child(muted(k, "Used by"));
     // the open map as it is now, other maps as they are saved
     let has = |e: &SceneEntity| e.get("stattemplate").is_some_and(|t| t.trim().eq_ignore_ascii_case(name));
     let here: Vec<_> = s.map_scene().active_entities().filter(|(_, e)| has(e)).collect();
@@ -455,15 +455,15 @@ pub fn side_view(doc: &DataDoc, pane: &StatPane, s: &EditorState, k: &'static Ki
                     s.go_to_selection();
                 })
                 .child(text(e.label().to_owned()).font(k.ty.ui_compact).color(k.c.text_base).truncate())
-                .child(muted(k, "in the open map").truncate()),
+                .child(muted(k, "in current map").truncate()),
         );
     }
     let elsewhere = |f: &&Found| s.texts.as_deref().is_some_and(|t| !t.files[f.file].path.eq_ignore_ascii_case(&map));
     let elsewhere: Vec<Found> = pane.places.iter().filter(elsewhere).copied().collect();
     match s.texts.as_deref() {
-        None => places = places.child(hint(k, "Looking through the game…")),
+        None => places = places.child(hint(k, "Indexing game files…")),
         Some(_) if elsewhere.is_empty() && here.is_empty() => {
-            places = places.child(hint(k, "Nobody yet. Select a character in a map and choose these stats in the right panel."));
+            places = places.child(hint(k, "Unused. Select an NPC in a map and assign this template in the Inspector."));
         }
         Some(texts) => {
             for (i, found) in elsewhere.iter().take(PLACES).enumerate() {
@@ -475,7 +475,7 @@ pub fn side_view(doc: &DataDoc, pane: &StatPane, s: &EditorState, k: &'static Ki
         }
     }
     out = out.child(places).child(line(k));
-    out.child(hint(k, "A change here counts for everybody who has these stats. To change one character alone, give them stats of their own."))
+    out.child(hint(k, "Changes apply to every NPC using this template. Clone it to customize a single NPC."))
 }
 
 /// The window that asks for the name of new stats.
@@ -494,13 +494,13 @@ pub fn new_view(s: &EditorState, k: &'static Kit, from: &str, name: &TextEdit, o
         .autofocus()
         .build(k)
         .key("stats-name");
-    let goes = if no_mod { "Choose a mod first (File > Choose mod).".to_owned() } else { format!("They go into the mod {}.", s.settings.mod_folder) };
-    let who = if one { "This character gets them right away. " } else { "" };
+    let goes = if no_mod { "Select a mod first (File > Select mod).".to_owned() } else { format!("Saved to mod: {}.", s.settings.mod_folder) };
+    let who = if one { "Assigned to the selected NPC immediately. " } else { "" };
     let note = match &problem {
         Some(p) => hint(k, p.clone()).color(k.c.danger.fg),
-        None => hint(k, "Characters in maps name their stats by it."),
+        None => hint(k, "Used as the stattemplate value on NPCs."),
     };
-    rune_kit::Dialog::new("new-stats", "New stats")
+    rune_kit::Dialog::new("new-stats", "New stat template")
         .open(true)
         .on_close(dialogs::close)
         .width(440.0)
@@ -510,12 +510,12 @@ pub fn new_view(s: &EditorState, k: &'static Kit, from: &str, name: &TextEdit, o
             col()
                 .w_full()
                 .gap(12.0)
-                .child(hint(k, format!("They start as a copy of {from}. {who}{goes}")))
+                .child(hint(k, format!("Copied from {from}. {who}{goes}")))
                 .child(col().w_full().gap(4.0).child(muted(k, "Name")).child(field).child(note)),
         )
         .footer(footer([
             button(k, "Cancel", ButtonVariant::Ghost, false, |s, _| dialogs::close(s)),
-            button(k, "Create stats", ButtonVariant::Contrast, problem.is_some() || no_mod, |s, _| s.make_sheet()),
+            button(k, "Create template", ButtonVariant::Contrast, problem.is_some() || no_mod, |s, _| s.make_sheet()),
         ]))
         .build(k, layer);
 }

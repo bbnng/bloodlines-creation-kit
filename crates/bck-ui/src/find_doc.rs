@@ -172,7 +172,7 @@ impl EditorState {
         let Some((d, Some(texts))) = front(self) else { return };
         let (found, what) = (d.chosen(), d.what());
         if let Err(e) = self.replace_in_mod(texts, found, what) {
-            self.tell(Tone::Info, "Not yet", e);
+            self.tell(Tone::Info, "Cannot replace yet", e);
         }
     }
 
@@ -183,14 +183,14 @@ impl EditorState {
             return Err(problem.into());
         }
         if self.settings.mod_folder.trim().is_empty() {
-            return Err("Choose a mod first (File > Choose mod).".into());
+            return Err("Select a mod first (File > Select mod).".into());
         }
         self.commit_property();
         if self.unsaved() > 0 {
-            return Err("Save your changes first: the files are written anew.".into());
+            return Err("Save your pending changes before running bulk replace.".into());
         }
         let (vfs, folder) = (self.vfs.clone(), self.settings.mod_folder.clone());
-        self.call_in_background(format!("Replacing in {}", plural(found.len(), "place")), move || {
+        self.call_in_background(format!("Replacing {} matches", found.len()), move || {
             let done = replace(&vfs, &folder, &texts, &found, &what);
             Box::new(move |s: &mut Self| s.replaced_now(done, false))
         });
@@ -200,9 +200,9 @@ impl EditorState {
     /// Puts back what the last replacement changed.
     pub fn undo_replace(&mut self) -> Result<(), String> {
         if self.unsaved() > 0 {
-            return Err("Save your changes first: the files are written anew.".into());
+            return Err("Save your pending changes before undoing a bulk replace.".into());
         }
-        let last = self.replaced.take().ok_or("Nothing was replaced.")?;
+        let last = self.replaced.take().ok_or("No replacement to undo.")?;
         let done = last.undo().map(|()| last);
         self.replaced_now(done.clone(), true);
         done.map(drop)
@@ -212,15 +212,15 @@ impl EditorState {
         self.replace_said = Some(done.clone());
         match done {
             Ok(done) => {
-                let what = format!("{} of {}", plural(done.places, "place"), plural(done.files.len(), "file"));
-                let title = if back { format!("{what} are as before") } else { format!("Replaced in {what}") };
+                let what = format!("{} in {}", plural(done.places, "match"), plural(done.files.len(), "file"));
+                let title = if back { format!("Reverted {what}") } else { format!("Replaced {what}") };
                 let notes = if back { String::new() } else { done.notes.join("\n") };
                 self.tell(if notes.is_empty() { Tone::Good } else { Tone::Info }, title, notes);
                 let map = self.map().map(|m| m.name.clone()).filter(|m| done.files.iter().any(|f| f.eq_ignore_ascii_case(m)));
                 self.replaced = (!back).then_some(done);
                 self.read_after_replace(map);
             }
-            Err(e) => self.tell(Tone::Bad, "Nothing was replaced", e),
+            Err(e) => self.tell(Tone::Bad, "Replace failed", e),
         }
     }
 
@@ -260,7 +260,7 @@ pub fn view(doc: &FindDoc, s: &EditorState, k: &'static Kit) -> El {
             d.refresh(texts.as_deref());
         }
     };
-    let search = theme::search(&doc.query, "Search all maps, dialogues, data and scripts")
+    let search = theme::search(&doc.query, "Search maps, dialogues, data, and scripts")
         .on_edit_opt(|s: &mut EditorState| front(s).map(|(d, _)| &mut d.query))
         .on_change(move |s: &mut EditorState, _| again(s))
         .build(k)
@@ -287,9 +287,9 @@ pub fn view(doc: &FindDoc, s: &EditorState, k: &'static Kit) -> El {
             }
             s.need_own_lines();
         })
-        .help("Only what your mod has or changes")
+        .help("Limit search to files added or edited by your mod")
     });
-    let whole = theme::chip(k, "Whole names", doc.whole, move |s, _| {
+    let whole = theme::chip(k, "Whole word", doc.whole, move |s, _| {
         if let Some((d, _)) = front(s) {
             d.whole = !d.whole;
         }
@@ -302,22 +302,22 @@ pub fn view(doc: &FindDoc, s: &EditorState, k: &'static Kit) -> El {
         .gap(2.0)
         .center_y()
         .child(el().w(320.0).shrink().min_w(140.0).child(search))
-        .child(whole.help("Leaves out door_10 when you search door_1"))
+        .child(whole.help("Match whole identifiers only (e.g. door_1 won't match door_10)"))
         .children(mine)
-        .child(theme::chip(k, "Replace…", doc.with.is_some(), |s, _| s.show_replace()).help("Puts other words in the place of these, in many files at once"))
+        .child(theme::chip(k, "Replace…", doc.with.is_some(), |s, _| s.show_replace()).help("Bulk replace text across mod files"))
         .child(el().grow(1.0))
         .child(chip("All", None))
         .children(SORTS.map(|(sort, label)| chip(label, Some(sort))));
     let body = match texts {
-        None => theme::blank(k, &rune_kit::glyphs::SEARCH, "Reading the game's texts…", "This takes a moment."),
+        None => theme::blank(k, &rune_kit::glyphs::SEARCH, "Indexing game files…", "This takes a moment."),
         Some(_) if doc.query.text.trim().is_empty() => theme::blank(
             k,
             &rune_kit::glyphs::SEARCH,
-            "What are you looking for?",
-            "The name of an object, an item, a line someone says, a variable like G.Story_State, a model or sound file.",
+            "Search the game",
+            "Search for entity names, items, dialogue text, global variables (e.g. G.Story_State), models, or sounds.",
         ),
-        Some(_) if doc.rows.is_empty() && doc.mine => theme::blank(k, &rune_kit::glyphs::SEARCH, "Nothing found", "Your mod neither has nor changes such a line."),
-        Some(_) if doc.rows.is_empty() => theme::blank(k, &rune_kit::glyphs::SEARCH, "Nothing found", "Nothing in the game's maps, dialogues, data files and scripts has it."),
+        Some(_) if doc.rows.is_empty() && doc.mine => theme::blank(k, &rune_kit::glyphs::SEARCH, "No matches", "No matches found in your mod's files."),
+        Some(_) if doc.rows.is_empty() => theme::blank(k, &rune_kit::glyphs::SEARCH, "No matches", "No matches found in maps, dialogues, data files, or scripts."),
         Some(_) => {
             let rows = col().key("find-rows").w_full().px(8.0).pb(8.0).growth(GrowthSpec::default()).virtual_rows(
                 doc.rows.len(),
@@ -342,7 +342,7 @@ fn in_words(sort: TextSort, line: &str) -> String {
     match key {
         "targetname" => format!("Name: {value}"),
         "classname" => format!("Class: {value}"),
-        "parentname" => format!("Moves with: {value}"),
+        "parentname" => format!("Parent: {value}"),
         _ => match bck_formats::connection::Connection::parse(value).filter(|_| key.starts_with("On")) {
             Some(c) => format!("{}: {}", crate::words::event(key), crate::steps::connection_in_words(None, &c).replace('\n', ", ")),
             None => line.to_owned(),
@@ -362,7 +362,7 @@ fn replace_row(doc: &FindDoc, with: &TextEdit, s: &EditorState, k: &'static Kit)
         .on_submit(|s: &mut EditorState, _: &mut Tx| s.replace_shown())
         .build(k)
         .key("replace-with");
-    let go = Button::new(format!("Replace in {}", plural(doc.places, "place")))
+    let go = Button::new(format!("Replace ({})", doc.places))
         .variant(ButtonVariant::Contrast)
         .control_size(ControlSize::Small)
         .disabled(doc.places == 0 || problem.is_some() || s.busy.is_some())
@@ -371,17 +371,17 @@ fn replace_row(doc: &FindDoc, with: &TextEdit, s: &EditorState, k: &'static Kit)
         .key("replace-go");
     let words = match problem.filter(|_| !with.text.trim().is_empty()) {
         Some(p) => p,
-        None if !doc.mine => "Lines of the game become changes of your mod. Its own files stay as they are.",
+        None if !doc.mine => "Modified vanilla files are saved as patches in your mod; base game files stay untouched.",
         None => "",
     };
     let mut out = row().w_full().px(PAD).pb(8.0).gap(8.0).center_y().child(el().w(320.0).shrink().min_w(140.0).child(input)).child(go);
     if s.replaced.is_some() {
         let back = |s: &mut EditorState, _: &mut Tx| {
             if let Err(e) = s.undo_replace() {
-                s.tell(Tone::Info, "Not yet", e);
+                s.tell(Tone::Info, "Cannot undo", e);
             }
         };
-        out = out.child(Button::new("Undo the last one").variant(ButtonVariant::Neutral).control_size(ControlSize::Small).on_press(back).build(k).key("replace-undo"));
+        out = out.child(Button::new("Undo replace").variant(ButtonVariant::Neutral).control_size(ControlSize::Small).on_press(back).build(k).key("replace-undo"));
     }
     out.child(hint(k, words).grow(1.0).min_w(0.0))
 }

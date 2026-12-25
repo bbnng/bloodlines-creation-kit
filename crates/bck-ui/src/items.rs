@@ -94,10 +94,10 @@ impl ItemPane {
     fn models(&self) -> Vec<(String, String)> {
         let fields = self.fields.iter().filter(|(s, _)| s.field.input == Input::Model);
         let (ammo, own): (Vec<_>, Vec<_>) = fields.partition(|(s, _)| s.part == Part::Ammo);
-        let ammo = ammo.iter().map(|(_, e)| ("The magazine".to_owned(), e.text.clone()));
+        let ammo = ammo.iter().map(|(_, e)| ("Magazine".to_owned(), e.text.clone()));
         let mut out: Vec<(String, String)> = own.iter().map(|(s, e)| (s.field.label.to_owned(), e.text.clone())).chain(ammo).collect();
         if let Some((_, [man, woman])) = &self.worn {
-            out.extend([("On a man".into(), man.clone()), ("On a woman".into(), woman.clone())]);
+            out.extend([("Male".into(), man.clone()), ("Female".into(), woman.clone())]);
         }
         out.retain(|(_, path)| !path.is_empty() && !is_nothing(path));
         out
@@ -376,14 +376,14 @@ pub fn view(doc: &DataDoc, pane: &ItemPane, s: &EditorState, k: &'static Kit, la
         .key("item-faces");
     let top = row().w_full().px(PAD).py(8.0).gap(12.0).center_y();
     if pane.as_entries {
-        let bar = top.child(hint(k, "The file as it is, for what the item window does not show.").grow(1.0).min_w(0.0)).child(faces);
+        let bar = top.child(hint(k, "Raw key-value entries for fields not shown in the form view.").grow(1.0).min_w(0.0)).child(faces);
         return col().w_full().h_full().child(bar).child(line(k)).child(el().w_full().grow(1.0).min_h(0.0).child(crate::data_doc::entries_view(doc, k)));
     }
     let search = theme::search(&s.item_search, "Search items").on_edit(|s: &mut EditorState| &mut s.item_search).build(k).key("item-search");
     let class = pane.class.clone();
-    let new = Button::new("New item like this…")
+    let new = Button::new("Clone item…")
         .control_size(ControlSize::Small)
-        .help("Makes an item of your own that starts as a copy of this one")
+        .help("Create a new custom item based on this one")
         .on_press(move |s: &mut EditorState, _: &mut Tx| s.dialog = Some(Dialog::new_item(s, &class)));
     let top = top
         .child(el().w(236.0).child(search))
@@ -401,7 +401,7 @@ pub fn view(doc: &DataDoc, pane: &ItemPane, s: &EditorState, k: &'static Kit, la
 }
 
 fn item_list(pane: &ItemPane, s: &EditorState, k: &'static Kit) -> El {
-    let Some(catalog) = s.catalog.as_deref() else { return theme::empty(k, "Reading the items…", "") };
+    let Some(catalog) = s.catalog.as_deref() else { return theme::empty(k, "Loading items…", "") };
     let words = s.item_search.text.to_lowercase();
     let changed: Vec<(&str, &str)> = s
         .docs
@@ -422,7 +422,7 @@ fn item_list(pane: &ItemPane, s: &EditorState, k: &'static Kit) -> El {
     }
     items.sort_by(|a, b| (a.0, a.1.to_lowercase(), a.2).cmp(&(b.0, b.1.to_lowercase(), b.2)));
     if items.is_empty() {
-        return theme::empty(k, "Nothing found", "No item has all these words in its name.");
+        return theme::empty(k, "No matches", "No items match your search.");
     }
     // no class: a heading, with how many follow
     let mut rows: Vec<(String, String, Option<bool>)> = Vec::new();
@@ -521,7 +521,7 @@ fn field_view(pane: &ItemPane, i: usize, slot: &Slot, edit: &TextEdit, s: &Edito
             .key(key),
         Input::Line | Input::Whole(_) | Input::Decimal => TextInput::new(edit)
             .label(f.label)
-            .placeholder(if f.id == "sells_for" { "As much as the price" } else { f.usual })
+            .placeholder(if f.id == "sells_for" { "Same as price" } else { f.usual })
             .width(None)
             .invalid(wrong.is_some())
             .on_edit_opt(move |s: &mut EditorState| Some(&mut self::pane(s)?.fields.get_mut(i)?.1))
@@ -579,7 +579,7 @@ fn file_row(pane: &ItemPane, i: usize, slot: &Slot, edit: &TextEdit, key: String
     let (kind, value) = (if f.input == Input::Model { FileKind::Model } else { FileKind::Picture }, edit.text.clone());
     let none = value.is_empty() || is_nothing(&value);
     let name = if none { "None".to_owned() } else { value.rsplit('/').next().unwrap_or(&value).to_owned() };
-    let label = if slot.part == Part::Ammo { "The magazine" } else { f.label };
+    let label = if slot.part == Part::Ammo { "Magazine" } else { f.label };
     let shown = kind == FileKind::Model && pane.shown().is_some_and(|m| m.0 == label);
     let mut button = row()
         .key(key.clone())
@@ -593,7 +593,7 @@ fn file_row(pane: &ItemPane, i: usize, slot: &Slot, edit: &TextEdit, key: String
         .fill(if shown { theme::chosen() } else { k.c.layer_01 })
         .child(text(name).font(k.ty.small).color(if none { k.c.text_faint } else { k.c.text_base }).truncate());
     if !none && kind == FileKind::Model {
-        button = button.hover(k.c.hover).help(format!("{value}\nClick to see it")).on_press(move |s: &mut EditorState| {
+        button = button.hover(k.c.hover).help(format!("{value}\nClick to preview")).on_press(move |s: &mut EditorState| {
             if let Some(p) = self::pane(s) {
                 p.shown = Some(label.to_owned());
             }
@@ -601,7 +601,7 @@ fn file_row(pane: &ItemPane, i: usize, slot: &Slot, edit: &TextEdit, key: String
     } else if !none {
         button = button.help(value.clone());
     }
-    let pick = icon_button(k, &format!("{key}-pick"), &glyphs::FOLDER, "Choose another", move |s, _| {
+    let pick = icon_button(k, &format!("{key}-pick"), &glyphs::FOLDER, "Browse", move |s, _| {
         s.dialog = Some(Dialog::Pick(PickFile::new(kind, For::Item(i), &value)));
     });
     row().w_full().gap(8.0).center_y().child(muted(k, label).help(f.help).w(170.0)).child(button).child(pick)
@@ -617,7 +617,7 @@ fn form(doc: &DataDoc, pane: &ItemPane, s: &EditorState, k: &'static Kit, layer:
         let number = |id: &str| pane.fields.iter().find(|f| f.0.part == Part::Attack(n) && f.0.field.id == id)?.1.text.trim().parse::<u32>().ok();
         if let (Some(power), Some(damage), skill) = (number("power"), number("damage"), number("skill").unwrap_or(1)) {
             let most = power.saturating_mul(damage);
-            attack = attack.child(hint(k, format!("With a skill of {skill}: {power} x {damage} = {most} damage, less what the target soaks.")));
+            attack = attack.child(hint(k, format!("At skill {skill}: {power} x {damage} = {most} base damage (before soak).")));
         }
         out = out.child(line(k)).child(attack);
         n += 1;
@@ -627,17 +627,17 @@ fn form(doc: &DataDoc, pane: &ItemPane, s: &EditorState, k: &'static Kit, layer:
         out = out.child(line(k)).child(section(k, "Ammunition").children(ammo));
     }
     let worn = match pane.kind {
-        ItemKind::Armor => Some("While it is worn"),
-        kind if kind.is_weapon() => Some("While it is in hand"),
+        ItemKind::Armor => Some("While equipped"),
+        kind if kind.is_weapon() => Some("While wielded"),
         _ => None,
     };
     if let Some(title) = worn {
         out = out.child(line(k)).child(effects(pane, 0, title, s, k, layer));
     }
-    out = out.child(line(k)).child(effects(pane, 1, "While it is carried", s, k, layer));
+    out = out.child(line(k)).child(effects(pane, 1, "While carried", s, k, layer));
     let looks = part(pane, Part::Looks, s, k, layer);
     if !looks.is_empty() {
-        let mut look = section(k, "Looks").child(col().w_full().gap(4.0).children(looks));
+        let mut look = section(k, "Models & icon").child(col().w_full().gap(4.0).children(looks));
         if pane.kind != ItemKind::Armor && !pane.models().is_empty() {
             look = look.child(own_look(&doc.path, k));
         }
@@ -653,10 +653,10 @@ fn form(doc: &DataDoc, pane: &ItemPane, s: &EditorState, k: &'static Kit, layer:
 fn own_look(path: &str, k: &'static Kit) -> El {
     let small = |label: &str, help: &str| Button::new(label).variant(ButtonVariant::Neutral).control_size(ControlSize::Small).help(help);
     let (item, saved) = (path.to_owned(), path.to_owned());
-    let own = small("Own model…", "Puts a model from Blender in the place of all of these, held the same way").on_press(move |s: &mut EditorState, tx: &mut Tx| {
+    let own = small("Import model…", "Replace all item models and generate an inventory icon from a Blender export").on_press(move |s: &mut EditorState, tx: &mut Tx| {
         crate::look_dialog::choose_look(s, tx, item.clone());
     });
-    let save = small("Save for Blender…", "Saves the model this item has in the game, to change it or to measure a new one by it").on_press(move |s: &mut EditorState, tx: &mut Tx| {
+    let save = small("Export for Blender…", "Export the current model as .glb for editing or alignment reference").on_press(move |s: &mut EditorState, tx: &mut Tx| {
         crate::look_dialog::choose_place(s, tx, crate::look_dialog::Export::Item(saved.clone()));
     });
     row().w_full().gap(6.0).child(own.build(k).key("own-look")).child(save.build(k).key("save-look"))
@@ -700,11 +700,11 @@ fn effects(pane: &ItemPane, list: usize, title: &str, s: &EditorState, k: &'stat
             d.effects_changed(list, effects, None);
         }
     };
-    let words = if pane.effects[list].is_empty() { "Add an effect…" } else { "Add another…" };
-    let new = dropdown(s, k, format!("effect-new-{list}"), "What changes", words.into(), None, options, add, layer);
+    let words = if pane.effects[list].is_empty() { "Add effect…" } else { "Add another…" };
+    let new = dropdown(s, k, format!("effect-new-{list}"), "Effect", words.into(), None, options, add, layer);
     out = out.child(row().w_full().gap(8.0).child(half(new)).child(half(el())));
     match pane.protection().filter(|_| list == 0) {
-        Some(n) => out.child(hint(k, format!("Protection goes from 0 to 5 and also decides how the player looks: each clan has six outfits (Tools > Player's outfits), this is number {}.", n.clamp(0, 5)))),
+        Some(n) => out.child(hint(k, format!("Armor rating (0-5) also selects outfit tier {} in Tools > Player outfits.", n.clamp(0, 5)))),
         None => out,
     }
 }
@@ -720,7 +720,7 @@ pub fn side_view(_: &DataDoc, pane: &ItemPane, s: &EditorState, k: &'static Kit)
     let mut out = col().child(head.child(words)).child(line(k));
     if s.map().is_some() {
         let own = class.clone();
-        let put = Button::new("Put into the map").variant(ButtonVariant::Neutral).control_size(ControlSize::Small).help("It lies where the camera looks").on_press(move |s: &mut EditorState, _: &mut Tx| s.place_item(&own));
+        let put = Button::new("Place in map").variant(ButtonVariant::Neutral).control_size(ControlSize::Small).help("Place at the center of the 3D viewport").on_press(move |s: &mut EditorState, _: &mut Tx| s.place_item(&own));
         out = out.child(row().w_full().child(put.build(k).key("item-into-map")));
     }
     let models = pane.models();
@@ -738,7 +738,7 @@ pub fn side_view(_: &DataDoc, pane: &ItemPane, s: &EditorState, k: &'static Kit)
         out = out.child(chips);
     }
     let item = class.clone();
-    let sell = Button::new("Sell it…").variant(ButtonVariant::Neutral).control_size(ControlSize::Small).on_press(move |s: &mut EditorState, _: &mut Tx| s.choose_merchant(&item));
+    let sell = Button::new("Add to merchant…").variant(ButtonVariant::Neutral).control_size(ControlSize::Small).on_press(move |s: &mut EditorState, _: &mut Tx| s.choose_merchant(&item));
     let mut sold = col().w_full().gap(2.0).child(row().w_full().center_y().child(muted(k, "Sold by")).child(el().grow(1.0)).child(sell.build(k).key("sell-item")));
     for merchant in &pane.sold_by {
         let name = merchant.clone();
@@ -750,24 +750,24 @@ pub fn side_view(_: &DataDoc, pane: &ItemPane, s: &EditorState, k: &'static Kit)
         );
     }
     if pane.sold_by.is_empty() {
-        sold = sold.child(hint(k, "Nobody."));
+        sold = sold.child(hint(k, "None."));
     }
     out = out.child(line(k)).child(sold).child(line(k));
-    let mut places = col().w_full().gap(2.0).child(muted(k, "Where it is, and what asks for it"));
+    let mut places = col().w_full().gap(2.0).child(muted(k, "References & placements"));
     match s.texts.as_deref() {
-        None => places = places.child(hint(k, "Looking through the game…")),
-        Some(_) if pane.places.is_empty() => places = places.child(hint(k, "Nowhere yet. Put it into a map, sell it, or let a conversation give it.")),
+        None => places = places.child(hint(k, "Searching game files…")),
+        Some(_) if pane.places.is_empty() => places = places.child(hint(k, "Not placed or referenced yet. Place it in a map, add to a merchant, or grant via dialogue.")),
         Some(texts) => {
             for (i, found) in pane.places.iter().take(PLACES).enumerate() {
                 places = places.child(crate::quests::place_card(s, k, texts, *found, format!("item-place-{i}")));
             }
             if pane.places.len() > PLACES {
                 let item = class.clone();
-                places = places.child(theme::chip(k, &format!("All {}…", pane.places.len()), false, move |s, _| s.find_in_game(Some(&item))));
+                places = places.child(theme::chip(k, &format!("View all {}…", pane.places.len()), false, move |s, _| s.find_in_game(Some(&item))));
             }
         }
     }
-    out.child(places).child(line(k)).child(hint(k, format!("To try it, type in the game's console: give {class}")))
+    out.child(places).child(line(k)).child(hint(k, format!("Console command: give {class}")))
 }
 
 #[cfg(test)]

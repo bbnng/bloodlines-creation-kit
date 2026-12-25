@@ -27,10 +27,10 @@ pub struct Outfit {
 }
 
 impl Outfit {
-    /// Like `Brujah man, heavy leather`.
+    /// Like `Brujah male, heavy leather`.
     pub fn words(&self) -> String {
         let part = ARMOR.get(self.armor).map_or("first-person hands".into(), |a| a.to_lowercase());
-        format!("{} {}, {part}", self.clan, if self.woman { "woman" } else { "man" })
+        format!("{} ({}, {part})", self.clan, if self.woman { "female" } else { "male" })
     }
 }
 
@@ -46,7 +46,7 @@ pub struct OutfitPane {
 
 impl OutfitPane {
     pub fn new(path: &str) -> Option<Self> {
-        path.eq_ignore_ascii_case(CLANS).then(|| Self { title: "Player's outfits".into(), as_entries: false, woman: false, armor: 0 })
+        path.eq_ignore_ascii_case(CLANS).then(|| Self { title: "Player outfits".into(), as_entries: false, woman: false, armor: 0 })
     }
 }
 
@@ -96,14 +96,14 @@ impl EditorState {
     /// Makes the first-person hands of a clan from the arms of one of its outfits.
     pub fn hands_from(&mut self, clan: &str, woman: bool, model: String) {
         if self.settings.mod_folder.trim().is_empty() {
-            return self.tell(Tone::Bad, "The hands were not made", "Choose a mod first (File > Choose mod).");
+            return self.tell(Tone::Bad, "Could not generate viewmodel hands", "Select a mod first (File > Select mod).");
         }
         let Some(compiler) = self.settings.game.as_deref().and_then(find_compiler) else { return self.no_compiler() };
         let (vfs, folder) = (self.vfs.clone(), self.settings.mod_folder.clone());
         let name = new_name(self, std::path::Path::new(""), "hands/");
         let name = format!("{}/{}_{}", name.rsplit_once('/').map_or("hands", |n| n.0), clan.to_ascii_lowercase(), if woman { "woman" } else { "man" });
         let after = After::Outfit(Outfit { clan: clan.to_owned(), woman, armor: HANDS });
-        self.make_in_background("Making the hands", after, move || {
+        self.make_in_background("Generating viewmodel hands", after, move || {
             let hands = Body::read(&vfs, plain_hands(woman), None)?;
             let (source, hands) = arms_of(&vfs, &source_of(&Body::read(&vfs, &model, None)?.parcel(&vfs)), &hands)?;
             import_body(&vfs, &compiler, &source, &hands, &Hold::default(), &name, false, &folder)
@@ -144,11 +144,11 @@ pub fn view(doc: &DataDoc, pane: &OutfitPane, k: &'static Kit) -> El {
         .key("outfit-faces");
     let top = row().w_full().px(PAD).py(8.0).gap(12.0).center_y();
     if pane.as_entries {
-        let bar = top.child(hint(k, "The file as it is, for what this window does not show.").grow(1.0).min_w(0.0)).child(faces);
+        let bar = top.child(hint(k, "Raw key-value entries for fields not shown in the outfit editor.").grow(1.0).min_w(0.0)).child(faces);
         return col().w_full().h_full().child(bar).child(line(k)).child(el().w_full().grow(1.0).min_h(0.0).child(crate::data_doc::entries_view(doc, k)));
     }
-    let sex = SegmentedControl::new(&["Man", "Woman"], Some(usize::from(pane.woman)))
-        .label("Whose outfits")
+    let sex = SegmentedControl::new(&["Male", "Female"], Some(usize::from(pane.woman)))
+        .label("Gender")
         .segment_size(84.0, 24.0)
         .on_pick(|s: &mut EditorState, i, _| {
             if let Some(p) = self::pane(s) {
@@ -175,7 +175,7 @@ pub fn view(doc: &DataDoc, pane: &OutfitPane, k: &'static Kit) -> El {
     }
     let mut bodies = col().w_full().max_w(760.0).padding(16.0).gap(4.0);
     if let Some(clan) = chosen {
-        bodies = bodies.child(hint(k, "The game changes the player's body with the armor they put on.").pb(8.0));
+        bodies = bodies.child(hint(k, "Player models swap automatically based on equipped armor tier.").pb(8.0));
         for (n, armor) in ARMOR.iter().chain([&"First-person hands"]).enumerate() {
             if n == HANDS {
                 bodies = bodies.child(el().w_full().py(8.0).child(line(k)));
@@ -189,9 +189,9 @@ pub fn view(doc: &DataDoc, pane: &OutfitPane, k: &'static Kit) -> El {
                     .child(text(*armor).font(k.ty.ui_compact).color(k.c.text_base).w(150.0))
                     .child(text(name).font(k.ty.small).color(color).truncate().grow(1.0).min_w(0.0).help(model))
                     .child(muted(k, match n {
-                        0 => "no protection".to_owned(),
-                        HANDS => "with every armor".to_owned(),
-                        _ => format!("protection {n}"),
+                        0 => "armor 0".to_owned(),
+                        HANDS => "all armors".to_owned(),
+                        _ => format!("armor {n}"),
                     }).color(k.c.text_faint))
                     .on_press(move |s: &mut EditorState| {
                         if let Some(p) = self::pane(s) {
@@ -213,27 +213,27 @@ pub fn view(doc: &DataDoc, pane: &OutfitPane, k: &'static Kit) -> El {
 
 /// The panel on the right: the chosen body, and ways to change it.
 pub fn side_view(doc: &DataDoc, s: &EditorState, k: &'static Kit, layer: &mut Vec<El>) -> El {
-    let Some((outfit, model)) = doc.outfit() else { return hint(k, "Pick a clan in the list.") };
+    let Some((outfit, model)) = doc.outfit() else { return hint(k, "Select a clan from the list.") };
     let small = |label: &str, help: &str| Button::new(label).variant(ButtonVariant::Neutral).control_size(ControlSize::Small).help(help);
     let (now, target) = (model.clone(), outfit.clone());
     let hands = outfit.armor == HANDS;
     let kind = if hands { FileKind::Hands } else { FileKind::Character };
-    let pick = small("Choose…", if hands { "Any hands of the game or of your mod" } else { "Any character of the game or of your mod" }).on_press(move |s: &mut EditorState, _: &mut Tx| {
+    let pick = small("Choose…", if hands { "Pick a viewmodel hands mesh from the game or your mod" } else { "Pick an existing character model from the game or your mod" }).on_press(move |s: &mut EditorState, _: &mut Tx| {
         s.dialog = Some(Dialog::Pick(PickFile::new(kind, For::Outfit(target.clone()), &now)));
     });
     let mut buttons = row().w_full().gap(6.0).flex_wrap().child(pick.build(k).key("outfit-pick"));
     if Body::is_one(&model.to_ascii_lowercase()) {
         let (from, target, saved) = (model.clone(), outfit.clone(), model.clone());
-        let help = if hands { "Hands from Blender or another program, or a whole character: then its arms are taken" } else { "A model from Blender or another program that moves with the bones of this one" };
-        let own = small("Own model…", help)
+        let help = if hands { "Import custom hands from Blender, or a full character model to extract its arms" } else { "Import a custom model from Blender retargeted to this skeleton" };
+        let own = small("Import model…", help)
             .on_press(move |s: &mut EditorState, tx: &mut Tx| crate::body_dialog::choose_body(s, tx, from.clone(), After::Outfit(target.clone())));
-        let save = small("Save for Blender…", "Saves this one with its skeleton, to change it")
+        let save = small("Export for Blender…", "Export this model and its skeleton as .glb for Blender")
             .on_press(move |s: &mut EditorState, tx: &mut Tx| crate::look_dialog::choose_place(s, tx, Export::Model(saved.clone())));
         buttons = buttons.child(own.build(k).key("outfit-own-model")).child(save.build(k).key("outfit-save-model"));
     }
     let everything = {
         let (target, model) = (outfit.clone(), model.clone());
-        Button::new("Wear it with every armor").variant(ButtonVariant::Ghost).control_size(ControlSize::Small).on_press(move |s: &mut EditorState, _: &mut Tx| {
+        Button::new("Apply to all armor tiers").variant(ButtonVariant::Ghost).control_size(ControlSize::Small).on_press(move |s: &mut EditorState, _: &mut Tx| {
             if let Some(d) = front(s) {
                 d.wear(&target, &[0, 1, 2, 3, 4, 5], &model);
             }
@@ -252,11 +252,11 @@ pub fn side_view(doc: &DataDoc, s: &EditorState, k: &'static Kit, layer: &mut Ve
             let first = |(n, m): &(usize, &String)| bodies.iter().position(|b| b.eq_ignore_ascii_case(m)) == Some(*n);
             bodies.iter().enumerate().filter(first).map(|(n, m)| (m.clone(), ARMOR[n].to_owned(), String::new())).collect()
         };
-        let make = dropdown(s, k, "outfit-hands-from".into(), "Makes hands with the sleeves and gloves of an outfit", "Make from an outfit".into(), None, options, move |s, v| s.hands_from(&clan, woman, v.to_owned()), layer);
-        return out.child(row().w_full().child(make)).child(line(k)).child(hint(k, "Every clan has one pair for all armors. They show in saved games too."));
+        let make = dropdown(s, k, "outfit-hands-from".into(), "Generate first-person hands from an outfit's sleeves", "Generate from outfit".into(), None, options, move |s, v| s.hands_from(&clan, woman, v.to_owned()), layer);
+        return out.child(row().w_full().child(make)).child(line(k)).child(hint(k, "Each clan shares one pair of viewmodel hands across all armor tiers. Updates immediately in existing saves."));
     }
     if doc.clan().is_some_and(|c| (0..HANDS).any(|n| c.body(outfit.woman, n) != model)) {
         out = out.child(row().w_full().child(everything.build(k).key("outfit-everywhere")));
     }
-    out.child(line(k)).child(hint(k, "A saved game shows a new body as soon as the player puts on or takes off armor."))
+    out.child(line(k)).child(hint(k, "In existing saves, the new model appears as soon as the player equips or unequips armor."))
 }

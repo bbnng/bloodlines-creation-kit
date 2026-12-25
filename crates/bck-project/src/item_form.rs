@@ -42,15 +42,15 @@ impl ItemKind {
     pub fn label(self) -> &'static str {
         match self {
             Self::Melee => "Melee weapons",
-            Self::Gun => "Guns",
+            Self::Gun => "Firearms",
             Self::Thrown => "Thrown weapons",
             Self::Armor => "Armor",
-            Self::Blood => "Blood",
+            Self::Blood => "Blood packs",
             Self::Occult => "Occult items",
-            Self::Book => "Books that teach",
+            Self::Book => "Skill books",
             Self::Key => "Keys",
-            Self::Other => "Everything else",
-            Self::Hidden => "Attacks of creatures",
+            Self::Other => "Miscellaneous",
+            Self::Hidden => "Creature attacks",
         }
     }
 
@@ -145,46 +145,46 @@ const fn word(n: usize, f: Field) -> Field {
 use Input::*;
 
 static ITEM: [Field; 11] = [
-    field("name", "printname", "Name", Line, "", EVERY, "What the player reads"),
-    field("description", "description", "Description", Text, "", EVERY, "The text in the inventory"),
-    field("price", "item_worth", "Price", Whole(999_999), "0", EVERY, "In dollars. Merchants ask for more or less, by how well the player haggles"),
-    field("sells_for", "player_sell", "Merchants pay", Whole(999_999), "", EVERY, "In dollars, before haggling. Empty: the same as the price"),
-    field("teaches", "upgrade_ability", "Teaches", Choice(TAUGHT), "", NONE, "The ability that reading it raises"),
-    field("research", "knowledge_min", "Research it takes", Whole(10), "0", NONE, "The player's Research has to be this high to learn from it"),
-    field("grade", "grade", "Grade", Choice(GRADES), "", NONE, "As the game calls its books"),
-    field("blood", "bloodpoints_restored", "Blood it gives", Whole(15), "1", &[ItemKind::Blood], "Blood points for drinking it"),
-    field("can_drop", "is_droppable", "Can be dropped and sold", Switch, "1", EVERY, "Without it the player cannot get rid of it"),
-    field("stacks", "is_stackable", "Several in one place", Switch, "0", EVERY, "In the inventory they share one place, with a number on it"),
-    field("most", "stack_limit", "At most", Whole(999), "10", NONE, "So many of them share one place"),
+    field("name", "printname", "Name", Line, "", EVERY, "Display name shown in-game"),
+    field("description", "description", "Description", Text, "", EVERY, "Description shown in the inventory"),
+    field("price", "item_worth", "Base price", Whole(999_999), "0", EVERY, "Base value in dollars before Haggle modifiers"),
+    field("sells_for", "player_sell", "Sell price", Whole(999_999), "", EVERY, "Base sell price in dollars before Haggle (blank uses Base price)"),
+    field("teaches", "upgrade_ability", "Skill taught", Choice(TAUGHT), "", NONE, "Ability raised when reading this book"),
+    field("research", "knowledge_min", "Required Research", Whole(10), "0", NONE, "Minimum Research level required to read this book"),
+    field("grade", "grade", "Grade", Choice(GRADES), "", NONE, "Book tier classification"),
+    field("blood", "bloodpoints_restored", "Blood restored", Whole(15), "1", &[ItemKind::Blood], "Blood points restored when consumed"),
+    field("can_drop", "is_droppable", "Droppable / sellable", Switch, "1", EVERY, "Allow the player to drop or sell this item"),
+    field("stacks", "is_stackable", "Stackable", Switch, "0", EVERY, "Allow multiple copies to stack in one inventory slot"),
+    field("most", "stack_limit", "Max stack", Whole(999), "10", NONE, "Maximum items per inventory stack"),
 ];
 
 static ATTACK: [Field; 8] = [
-    field("power", "BaseLethality", "Power", Whole(999), "5", EVERY, "How hard it hits. The skill of whoever uses it counts on top, what the target soaks is taken off"),
-    word(0, field("damage", "Dmg", "Damage per point", Whole(999), "", EVERY, "What gets through is multiplied by this")),
-    word(1, field("harm", "Dmg", "Kind of harm", Choice(HARMS), "", EVERY, "Blunt harm is easiest to soak, aggravated harm the hardest: fire, claws, the sun")),
-    field("skill", "SkillRequirement", "Skill it takes", Whole(99), "1", EVERY, "Each point of combat skill above it makes the attack one stronger, each point below one weaker"),
-    field("seconds", "Attack_Rate", "Seconds between attacks", Decimal, "1", EVERY, "A smaller number is faster"),
-    field("spread", "SpreadAngle", "Spread", Decimal, "3", &[ItemKind::Gun], "In degrees: how far shots go astray"),
-    field("range", "Range", "Range", Whole(9999), "0", &[ItemKind::Gun], "Pistols have 20 to 35, rifles 200"),
-    field("crime", "CriminalLevel", "How much the police mind", Whole(5), "0", EVERY, "From 0, not at all, to 5"),
+    field("power", "BaseLethality", "Base lethality", Whole(999), "5", EVERY, "Base attack rating added to combat skill before target soak"),
+    word(0, field("damage", "Dmg", "Damage multiplier", Whole(999), "", EVERY, "Multiplier applied to damage that passes soak")),
+    word(1, field("harm", "Dmg", "Damage type", Choice(HARMS), "", EVERY, "Blunt (Bashing) is easiest to soak; Aggravated (fire, claws, sunlight) is hardest")),
+    field("skill", "SkillRequirement", "Required skill", Whole(99), "1", EVERY, "Combat skill threshold; each point above adds +1 rating, below subtracts -1"),
+    field("seconds", "Attack_Rate", "Attack interval (s)", Decimal, "1", EVERY, "Seconds between attacks (lower is faster)"),
+    field("spread", "SpreadAngle", "Spread (deg)", Decimal, "3", &[ItemKind::Gun], "Shot spread angle in degrees"),
+    field("range", "Range", "Range", Whole(9999), "0", &[ItemKind::Gun], "Effective range (pistols: 20-35, rifles: ~200)"),
+    field("crime", "CriminalLevel", "Criminal level", Whole(5), "0", EVERY, "Police hostility level when brandished (0 = none, 5 = highest)"),
 ];
 
 static AMMO: [Field; 6] = [
-    field("ammo_name", "ammoprintname", "Name", Line, "", EVERY, "What the player reads"),
-    field("ammo_description", "ammodescription", "Description", Text, "", EVERY, "The text in the inventory"),
-    field("ammo_price", "ammo_worth", "Price", Whole(99_999), "123", EVERY, "In dollars, for one magazine"),
-    field("ammo_size", "Size", "Shots in a magazine", Whole(999), "0", EVERY, "Then it has to be reloaded"),
-    field("ammo_reload", "ReloadTime", "Seconds to reload", Decimal, "", EVERY, ""),
-    field("ammo_model", "ammoinfomodel", "Model", Model, "", EVERY, "How a magazine looks in the inventory"),
+    field("ammo_name", "ammoprintname", "Name", Line, "", EVERY, "Ammo display name"),
+    field("ammo_description", "ammodescription", "Description", Text, "", EVERY, "Ammo description in the inventory"),
+    field("ammo_price", "ammo_worth", "Price", Whole(99_999), "123", EVERY, "Base price in dollars per magazine"),
+    field("ammo_size", "Size", "Magazine size", Whole(999), "0", EVERY, "Rounds per magazine before reloading"),
+    field("ammo_reload", "ReloadTime", "Reload time (s)", Decimal, "", EVERY, ""),
+    field("ammo_model", "ammoinfomodel", "Inventory model", Model, "", EVERY, "3D model shown for ammo in the inventory"),
 ];
 
 static LOOKS: [Field; 6] = [
-    field("model_inventory", "infomodel", "In the inventory", Model, "", EVERY, "The model that turns beside the description"),
-    field("model_ground", "playermodel", "Lying around", Model, "", NOT_WORN, "The model in the world, before someone picks it up"),
-    field("model_man", "wieldmodel_m", "In a man's hand", Model, "", &[ItemKind::Melee, ItemKind::Gun, ItemKind::Thrown], "What others see"),
-    field("model_woman", "wieldmodel_f", "In a woman's hand", Model, "", &[ItemKind::Melee, ItemKind::Gun, ItemKind::Thrown], "What others see"),
-    field("model_first_person", "viewmodel", "Through the player's eyes", Model, "", &[ItemKind::Gun], "Hands and gun in first person. It needs its own animations"),
-    field("picture", "file", "Picture in lists", Picture, "", NONE, "The small picture in the inventory and at merchants"),
+    field("model_inventory", "infomodel", "Inventory model", Model, "", EVERY, "3D model displayed in the inventory screen"),
+    field("model_ground", "playermodel", "World model", Model, "", NOT_WORN, "3D model placed on the ground in maps"),
+    field("model_man", "wieldmodel_m", "Male wield model", Model, "", &[ItemKind::Melee, ItemKind::Gun, ItemKind::Thrown], "Third-person model held by male characters"),
+    field("model_woman", "wieldmodel_f", "Female wield model", Model, "", &[ItemKind::Melee, ItemKind::Gun, ItemKind::Thrown], "Third-person model held by female characters"),
+    field("model_first_person", "viewmodel", "First-person viewmodel", Model, "", &[ItemKind::Gun], "First-person hands and weapon model (requires matching animations)"),
+    field("picture", "file", "Inventory icon", Picture, "", NONE, "HUD/inventory icon texture"),
 ];
 
 /// Every value there can be, those of attacks marked.
@@ -260,12 +260,12 @@ pub fn slots(kind: ItemKind, file: &DataFile) -> Vec<Slot> {
 pub fn attack_name(file: &DataFile, slot: &Slot) -> &'static str {
     let tag = file.at(&slot.block).and_then(|b| b.get("Tag")).unwrap_or_default().to_ascii_lowercase();
     match (slot.part, tag.as_str()) {
-        (_, "secondary") => "Second attack",
-        (_, "throw") => "Thrown",
-        (_, "roll") => "Rolled",
-        (_, t) if t.contains("mode2") => "Other mode",
-        (Part::Attack(0), _) => "Attack",
-        _ => "Another attack",
+        (_, "secondary") => "Secondary attack",
+        (_, "throw") => "Throw",
+        (_, "roll") => "Roll",
+        (_, t) if t.contains("mode2") => "Alternate mode",
+        (Part::Attack(0), _) => "Primary attack",
+        _ => "Attack",
     }
 }
 
@@ -292,17 +292,17 @@ impl Slot {
     pub fn problem(&self, value: &str) -> Option<String> {
         let value = value.trim();
         if value.is_empty() {
-            return self.field.word.map(|_| "It cannot be empty.".to_owned());
+            return self.field.word.map(|_| "Cannot be empty.".to_owned());
         }
         match self.field.input {
             Whole(_) if value == "-1" => None, // the game has it on things nobody trades
-            Whole(most) => value.parse::<u32>().map_or(true, |v| v > most).then(|| format!("A whole number from 0 to {most}.")),
-            Decimal => value.parse::<f32>().map_or(true, |v| !(0.0..10_000.0).contains(&v)).then(|| "A number like 1.5.".to_owned()),
-            Switch => (!matches!(value, "0" | "1")).then(|| "0 or 1.".to_owned()),
+            Whole(most) => value.parse::<u32>().map_or(true, |v| v > most).then(|| format!("Enter a whole number from 0 to {most}.")),
+            Decimal => value.parse::<f32>().map_or(true, |v| !(0.0..10_000.0).contains(&v)).then(|| "Enter a decimal number (e.g. 1.5).".to_owned()),
+            Switch => (!matches!(value, "0" | "1")).then(|| "Must be 0 or 1.".to_owned()),
             Choice(list) => (!list.iter().any(|c| c.0.eq_ignore_ascii_case(value))).then(|| {
-                format!("One of {}.", list.iter().map(|c| c.0).collect::<Vec<_>>().join(", "))
+                format!("Must be one of: {}.", list.iter().map(|c| c.0).collect::<Vec<_>>().join(", "))
             }),
-            Model => (!value.to_ascii_lowercase().ends_with(".mdl")).then(|| "A file like models/x.mdl.".to_owned()),
+            Model => (!value.to_ascii_lowercase().ends_with(".mdl")).then(|| "Must be an .mdl path (e.g. models/x.mdl).".to_owned()),
             Line | Text | Picture => None,
         }
     }
@@ -384,7 +384,7 @@ mod tests {
 
         // the block that only switches is no attack
         let second = find(&f, kind, Part::Attack(1), "harm").unwrap();
-        assert_eq!((second.value(&f), attack_name(&f, &second)), ("Bashing".into(), "Second attack"));
+        assert_eq!((second.value(&f), attack_name(&f, &second)), ("Bashing".into(), "Secondary attack"));
         second.set(&mut f, "Aggravated").unwrap();
         assert!(f.text().contains("3 Aggravated Close_Combat_Melee") && second.set(&mut f, "").is_err() && second.set(&mut f, "Bad").is_err());
         assert!(find(&f, kind, Part::Attack(2), "power").is_none());

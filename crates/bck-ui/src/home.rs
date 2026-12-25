@@ -10,12 +10,12 @@ use crate::viewport_panel::map_row;
 
 /// The way in for each thing people come to change.
 const WAYS: [(Command, &Icon, &str, &str); 6] = [
-    (Command::OpenMap, &theme::MAP, "Open a map", "Place objects and characters, and make them react"),
-    (Command::NewDialogue, &theme::TALK, "Write a conversation", "What someone says, and what the player can answer"),
-    (Command::Quests, &theme::FLAG, "Quests", "The journal, its stages and rewards"),
-    (Command::Items, &theme::BOX, "Items", "Weapons, armor and everything else in a pocket"),
-    (Command::Stats, &theme::PERSON, "Stats of characters", "Health, strength and skills of everyone"),
-    (Command::Voices, &glyphs::MIC, "Voices and lip sync", "Recordings, and lips that move with them"),
+    (Command::OpenMap, &theme::MAP, "Open map", "Edit levels in 3D, place entities, and wire connections"),
+    (Command::NewDialogue, &theme::TALK, "New conversation", "Write NPC dialogue lines and player replies"),
+    (Command::Quests, &theme::FLAG, "Quests", "Quest stages, journal entries, and rewards"),
+    (Command::Items, &theme::BOX, "Items", "Weapons, armor, and inventory items"),
+    (Command::Stats, &theme::PERSON, "Character stats", "NPC health, attributes, and combat templates"),
+    (Command::Voices, &glyphs::MIC, "Voices & lip sync", "Voice recordings and automatic lip sync"),
 ];
 
 /// For those who have not opened one yet: the four hubs.
@@ -35,8 +35,8 @@ pub fn view(s: &EditorState, k: &'static Kit) -> El {
             .key("start-folder");
         return page.child(
             card()
-                .child(title(k, "Where is the game?"))
-                .child(hint(k, "Choose the folder Vampire: The Masquerade - Bloodlines is installed in. It has a folder called Vampire in it."))
+                .child(title(k, "Locate Bloodlines"))
+                .child(hint(k, "Select your Vampire: The Masquerade - Bloodlines install folder (the one containing Vampire.exe)."))
                 .child(row().child(choose)),
         );
     }
@@ -71,7 +71,7 @@ pub fn view(s: &EditorState, k: &'static Kit) -> El {
 
     let recent = &s.settings.recent_maps;
     let first: Vec<String> = FIRST_MAPS.iter().filter(|m| s.vfs.get(m).is_some()).map(|m| (*m).to_owned()).collect();
-    let (caption, maps) = if recent.is_empty() { ("Good places to begin", &first) } else { ("Recent maps", recent) };
+    let (caption, maps) = if recent.is_empty() { ("Hub maps", &first) } else { ("Recent maps", recent) };
     let list = col()
         .w(260.0)
         .child(el().px(8.0).pb(6.0).pt(10.0).child(muted(k, caption)))
@@ -79,11 +79,11 @@ pub fn view(s: &EditorState, k: &'static Kit) -> El {
 
     let folder = s.settings.mod_folder.trim();
     let saved = if folder.is_empty() {
-        "Everything you make goes into a mod of your own. The game's files stay as they are."
+        "All changes save to a standalone mod folder. Base game files are never modified."
     } else {
-        "Your changes are saved into this mod. The game's files stay as they are."
+        "Saving edits to this mod. Base game files are never modified."
     };
-    let choose = Button::new(if folder.is_empty() { "Start a mod…" } else { "Another mod…" })
+    let choose = Button::new(if folder.is_empty() { "New mod…" } else { "Switch mod…" })
         .control_size(ControlSize::Small)
         .on_press(|s: &mut EditorState, tx: &mut Tx| Command::ChooseMod.run(s, tx))
         .build(k)
@@ -110,7 +110,7 @@ pub fn view(s: &EditorState, k: &'static Kit) -> El {
         .on_press(|s: &mut EditorState, tx: &mut Tx| Command::Guide.run(s, tx))
         .build(k)
         .key("start-guide");
-    let keys = Button::new("Keys and mouse")
+    let keys = Button::new("Shortcuts")
         .variant(ButtonVariant::Ghost)
         .control_size(ControlSize::Small)
         .on_press(|s: &mut EditorState, tx: &mut Tx| Command::Shortcuts.run(s, tx))

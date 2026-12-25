@@ -363,7 +363,7 @@ pub fn view(doc: &DialogueDoc, s: &EditorState, k: &'static Kit) -> El {
         .live_offset(&cam.pan)
         .child(over(shape));
     if let Some(y) = plan.loose.filter(|_| zoom >= READABLE) {
-        picture = picture.child(muted(k, "No reply leads to these. A script may still start with them.").absolute(0.0, y));
+        picture = picture.child(muted(k, "Unlinked lines (may still be triggered by script)").absolute(0.0, y));
     }
     for (c, card) in plan.cards.iter().enumerate() {
         let ends = [card.at[0] + WIDTH, card.at[1] + card.height];
@@ -453,7 +453,7 @@ fn card_view(doc: &DialogueDoc, s: &EditorState, k: &'static Kit, plan: &Plan, c
     let mut out = col();
     match card.says {
         Says::Start => {
-            out = out.child(row().h(HEAD).px(10.0).center_y().child(text("The conversation starts").font(k.ty.small_medium).color(k.c.text_base)));
+            out = out.child(row().h(HEAD).px(10.0).center_y().child(text("Start").font(k.ty.small_medium).color(k.c.text_base)));
         }
         Says::Line(i) => {
             let r = &doc.file.rows[i];
@@ -462,10 +462,10 @@ fn card_view(doc: &DialogueDoc, s: &EditorState, k: &'static Kit, plan: &Plan, c
             if let Some((mood, _)) = script::mood(r.condition()) {
                 head = head.child(tag(mood, words(List::Actions, r.condition())));
             } else if !r.condition().is_empty() {
-                head = head.child(tag("does".into(), words(List::Actions, r.condition())));
+                head = head.child(tag("act".into(), words(List::Actions, r.condition())));
             }
             if !r.action().is_empty() {
-                head = head.child(tag("does".into(), words(List::Actions, r.action())));
+                head = head.child(tag("act".into(), words(List::Actions, r.action())));
             }
             let said = text(r.male_text().to_owned()).font(k.ty.ui_compact).color(k.c.text_base).w_full().wrap_anywhere().max_lines(card.lines);
             let said = el().w_full().h(card.lines as f32 * TEXT_LINE + 6.0).px(10.0).child(said);
@@ -482,7 +482,7 @@ fn card_view(doc: &DialogueDoc, s: &EditorState, k: &'static Kit, plan: &Plan, c
             () if start && r.is_npc() && card.rows.len() == 1 => "Always".into(),
             () if start && r.is_npc() => "Otherwise".into(),
             () if start => format!("If {}", rule(&words(List::Conditions, r.condition()))),
-            () if r.is_automatic() => "goes on by itself".into(),
+            () if r.is_automatic() => "auto-link".into(),
             () => r.male_text().to_owned(),
         };
         let quiet = start || r.is_automatic();
@@ -504,7 +504,7 @@ fn card_view(doc: &DialogueDoc, s: &EditorState, k: &'static Kit, plan: &Plan, c
             line = line.child(tag("if".into(), words(List::Conditions, r.condition())));
         }
         if !r.action().is_empty() && !r.is_npc() {
-            line = line.child(tag("does".into(), words(List::Actions, r.action())));
+            line = line.child(tag("act".into(), words(List::Actions, r.action())));
         }
         line = line.children(warning(i).filter(|_| !r.is_npc()));
         // a way that is not drawn is named; a press goes there
@@ -515,7 +515,7 @@ fn card_view(doc: &DialogueDoc, s: &EditorState, k: &'static Kit, plan: &Plan, c
                     .px(3.0)
                     .radius(k.radius.xs)
                     .hover(k.c.hover)
-                    .help("Go there")
+                    .help("Jump to line")
                     .on_press(move |s: &mut EditorState| {
                         if let Some(d) = front(s) {
                             d.go_to(to);
@@ -540,7 +540,7 @@ fn card_view(doc: &DialogueDoc, s: &EditorState, k: &'static Kit, plan: &Plan, c
 
 /// A rule of the start within a sentence.
 fn rule(words: &str) -> String {
-    let part = |p: &str| match p.strip_prefix("Remembered: ") {
+    let part = |p: &str| match p.strip_prefix("Variable: ") {
         Some(name) => name.to_owned(),
         None => p[..1].to_lowercase() + &p[1..],
     };
@@ -557,7 +557,7 @@ fn knob(k: &'static Kit, reply: usize, card: &Card, n: usize, leads: bool) -> El
         .size(20.0, 20.0)
         .center()
         .cursor(Cursor::Pointer)
-        .help("Drag to what comes next, or into the empty space for a new line")
+        .help("Drag to connect to a line, or drop in empty space to create a new line")
         .on_drag(move |s: &mut EditorState, d, _: &mut Tx| {
             let Some(doc) = front(s) else { return };
             let zoom = doc.camera.zoom.get();

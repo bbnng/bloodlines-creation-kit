@@ -37,12 +37,12 @@ pub enum ScriptProblemKind {
 impl ScriptProblemKind {
     pub fn label(self) -> &'static str {
         match self {
-            Self::Unreadable => "Does not run at all",
-            Self::UnknownName => "Names nobody knows",
-            Self::WrongCount => "Too few or too many values",
-            Self::DoesNothing => "Does nothing",
-            Self::NotThere => "Not in the game",
-            Self::NeverSet => "Asked for, but never set",
+            Self::Unreadable => "Syntax errors",
+            Self::UnknownName => "Undefined names",
+            Self::WrongCount => "Wrong argument count",
+            Self::DoesNothing => "No-op statements",
+            Self::NotThere => "Missing references",
+            Self::NeverSet => "Unassigned globals",
         }
     }
 }
@@ -270,7 +270,7 @@ fn like<'a>(name: &str, all: impl Iterator<Item = &'a str>) -> Option<&'a str> {
 }
 
 fn meant(like: Option<&str>) -> String {
-    like.map_or(String::new(), |l| format!(" Is `{l}` meant?"))
+    like.map_or(String::new(), |l| format!(" Did you mean `{l}`?"))
 }
 
 impl ScriptWorld {
@@ -387,13 +387,13 @@ impl ScriptWorld {
             if !known {
                 let why = match module {
                     "os" | "re" | "json" | "math2" | "copy" | "datetime" | "threading" | "subprocess" | "traceback" | "StringIO" | "itertools" | "functools" | "collections" => {
-                        " The game only brings a few of Python's: math, random, string, time, types, sys."
+                        " VTMB only ships a subset of the Python 2.1 stdlib (math, random, string, time, types, sys)."
                     }
                     _ => "",
                 };
-                out.push((i.at, K::UnknownName, format!("There is no module `{module}`.{why}{}", meant(like(module, self.modules.keys().map(String::as_str))))));
+                out.push((i.at, K::UnknownName, format!("No module named `{module}`.{why}{}", meant(like(module, self.modules.keys().map(String::as_str))))));
             } else if let Some(name) = i.name.as_deref().filter(|n| *n != "*" && self.has(module, n) == Some(false)) {
-                out.push((i.at, K::UnknownName, format!("`{module}` has no `{name}`.")));
+                out.push((i.at, K::UnknownName, format!("`{module}` has no member `{name}`.")));
             }
         }
 
@@ -410,22 +410,22 @@ impl ScriptWorld {
                 if new_scopes || s.scopes[u.scope].kind != ScopeKind::Function {
                     continue;
                 }
-                format!("In the game's Python 2.1 a function inside another does not see its names. Hand `{name}` over: `{name}={name}` in the brackets of the inner one.")
+                format!("Python 2.1 nested functions cannot capture outer locals. Pass `{name}={name}` as a default parameter.")
             } else if ["True", "False"].contains(&name) {
-                format!("The game's Python 2.1 has no `{name}`: write {}.", u8::from(name == "True"))
+                format!("Python 2.1 has no `{name}` built-in; use {}.", u8::from(name == "True"))
             } else if LATER.contains(&name) {
-                format!("`{name}` came into Python later: the game's 2.1 does not have it.")
+                format!("`{name}` is not available in Python 2.1.")
             } else if !in_main && self.main.contains(name) && (GAME.contains(&name) || !self.modules.contains_key(name)) {
-                format!("`{name}` is not known in this file. Write `__main__.{name}`, with `import __main__` at the top.")
+                format!("`{name}` is not in scope here. Use `__main__.{name}` with `import __main__`.")
             } else if !in_main && (BUILT_IN_MODULES.contains(&name) || self.modules.contains_key(name)) {
-                format!("`import {name}` is missing at the top.")
+                format!("Missing `import {name}`.")
             } else {
                 let mut near: Vec<&str> = s.scopes[u.scope].makes.iter().chain(&s.scopes[0].makes).map(String::as_str).chain(BUILT_IN).collect();
                 if in_main {
                     near.extend(self.main.iter().map(String::as_str));
                 }
                 stars.iter().filter_map(|m| self.modules.get(*m)).for_each(|m| near.extend(m.names.iter().map(String::as_str)));
-                format!("Nothing is called `{name}` here.{}", meant(like(name, near.into_iter())))
+                format!("Undefined name `{name}`.{}", meant(like(name, near.into_iter())))
             };
             out.push((u.at, K::UnknownName, what));
         }
@@ -435,19 +435,19 @@ impl ScriptWorld {
             if m.who == "G" {
                 if !self.set.contains(&m.name) && !m.name.starts_with("__") && !["keys", "ClearAll", "has_key"].contains(&m.name.as_str()) {
                     let near = like(&m.name, self.set.iter().map(String::as_str));
-                    out.push((m.at, K::NeverSet, format!("Nothing ever sets `G.{}`, so it is always 0.{}", m.name, meant(near.map(|n| format!("G.{n}")).as_deref()))));
+                    out.push((m.at, K::NeverSet, format!("`G.{}` is never assigned anywhere, so it always evaluates to 0.{}", m.name, meant(near.map(|n| format!("G.{n}")).as_deref()))));
                 }
             } else if module && self.has(&m.who, &m.name) == Some(false) {
                 let near = match m.who.as_str() {
                     "__main__" => like(&m.name, self.main.iter().map(String::as_str)),
                     who => self.modules.get(who).and_then(|x| like(&m.name, x.names.iter().map(String::as_str))),
                 };
-                out.push((m.at, K::UnknownName, format!("`{}` has no `{}`.{}", m.who, m.name, meant(near))));
+                out.push((m.at, K::UnknownName, format!("`{}` has no attribute `{}`.{}", m.who, m.name, meant(near))));
             }
         }
 
         if form != Form::Condition {
-            out.extend(s.idle.iter().map(|at| (*at, K::DoesNothing, "This only compares. To give a value, write one `=`.".to_owned())));
+            out.extend(s.idle.iter().map(|at| (*at, K::DoesNothing, "Comparison (`==`) has no effect here; use `=` to assign.".to_owned())));
         }
         for c in &s.calls {
             self.look_at_call(s, c, in_main, &stars, &mut out);
@@ -477,13 +477,13 @@ impl ScriptWorld {
             if !takes.iter().any(|(least, most)| n >= *least && most.is_none_or(|m| n <= m)) {
                 let (least, most) = takes[0];
                 let wants = match most {
-                    Some(0) => "nothing".to_owned(),
-                    Some(m) if m == least => least.to_string(),
-                    Some(m) => format!("{least} to {m}"),
-                    None => format!("at least {least}"),
+                    Some(0) => "0 arguments".to_owned(),
+                    Some(1) if least == 1 => "1 argument".to_owned(),
+                    Some(m) if m == least => format!("{least} arguments"),
+                    Some(m) => format!("{least}-{m} arguments"),
+                    None => format!("at least {least} arguments"),
                 };
-                let gets = if n == 0 { "nothing".to_owned() } else { n.to_string() };
-                out.push((c.at, K::WrongCount, format!("`{name}` takes {wants} in its brackets, here it gets {gets}.")));
+                out.push((c.at, K::WrongCount, format!("`{name}` expects {wants}, got {n}.")));
             }
         }
         if let Some(who) = &c.on
@@ -492,7 +492,7 @@ impl ScriptWorld {
             && !self.methods.contains(&name.to_ascii_lowercase())
             && !who.as_deref().is_some_and(|w| w.starts_with("blse") || w == "G" || s.classes.iter().any(|c| c == w))
         {
-            out.push((c.at, K::UnknownName, format!("Nothing in the game can do `{name}`.{}", meant(like(name, self.method_names.iter().map(String::as_str))))));
+            out.push((c.at, K::UnknownName, format!("Unknown method `{name}`.{}", meant(like(name, self.method_names.iter().map(String::as_str))))));
         }
 
         let text = |i: usize| match c.values.get(i) {
@@ -502,19 +502,19 @@ impl ScriptWorld {
         match name {
             "HasItem" | "GiveItem" | "RemoveItem" | "AmmoCount" | "GiveAmmo" | "HasWeaponEquipped" => {
                 if let Some((item, at)) = text(0).filter(|t| !self.items.contains(&t.0.to_ascii_lowercase())) {
-                    out.push((at, K::NotThere, format!("There is no item `{item}`.{}", meant(like(item, self.items.iter().map(String::as_str))))));
+                    out.push((at, K::NotThere, format!("Unknown item `{item}`.{}", meant(like(item, self.items.iter().map(String::as_str))))));
                 }
             }
             "SetQuest" | "GetQuestState" => {
                 let Some((title, at)) = text(0) else { return };
                 match self.quests.get(&title.to_ascii_lowercase()) {
-                    None => out.push((at, K::NotThere, format!("There is no quest `{title}`.{}", meant(like(title, self.quests.keys().map(String::as_str)))))),
+                    None => out.push((at, K::NotThere, format!("Unknown quest `{title}`.{}", meant(like(title, self.quests.keys().map(String::as_str)))))),
                     Some(stages) => {
                         if let Some((Value::Number(n), at)) = c.values.get(1).filter(|_| name == "SetQuest")
                             && n != "0"
                             && !stages.contains(n)
                         {
-                            out.push((*at, K::NotThere, format!("The quest `{title}` has no stage {n}.")));
+                            out.push((*at, K::NotThere, format!("Quest `{title}` has no stage {n}.")));
                         }
                     }
                 }
@@ -528,7 +528,7 @@ impl ScriptWorld {
                     }
                 };
                 if let Some((object, at)) = text(0).filter(|t| !t.0.is_empty() && !there(t.0)) {
-                    out.push((at, K::NotThere, format!("No map has an object with the name `{object}`.{}", meant(like(object, self.objects.iter().map(String::as_str))))));
+                    out.push((at, K::NotThere, format!("No entity named `{object}` found in any map.{}", meant(like(object, self.objects.iter().map(String::as_str))))));
                 }
             }
             _ => {}
@@ -639,14 +639,14 @@ mod tests {
         std::fs::write(mod_dir.join("python/vamputil.py"), "import __main__\nold = nobody\ndef IsClan(who, clan):\n  return 1\ndef go(): __main__.G.Seen = 1\n").unwrap();
         let all = check();
         let told = |line: usize| all.iter().filter(|p| p.path == "python/own.py" && p.line == Some(line)).map(|p| p.what.as_str()).collect::<Vec<_>>().join(" / ");
-        assert!(told(1).contains("no module `os`"), "{all:#?}");
+        assert!(told(1).contains("No module named `os`"), "{all:#?}");
         assert!(told(3).contains("`nobody`"));
-        assert!(told(5).contains("Write `__main__.FindPlayer`") && told(5).contains("no item `item_none`"));
+        assert!(told(5).contains("Use `__main__.FindPlayer`") && told(5).contains("Unknown item `item_none`"));
         assert!(told(6).contains("`x=x`"));
-        assert!(told(7).contains("takes 2") && told(7).contains("`Gone`") && told(7).contains("write 1"));
-        assert!(told(9).contains("takes 1 in its brackets, here it gets nothing"));
-        assert!(told(11).contains("Is `G.Seen` meant") && told(11).contains("`Frobnicate`") && told(11).contains("Nothing is called `x`"));
-        assert!(told(12).contains("Is `FindPlayer` meant") && !told(12).contains("SetName") && !told(12).contains("FadeToSkin"));
+        assert!(told(7).contains("expects 2") && told(7).contains("`Gone`") && told(7).contains("use 1"));
+        assert!(told(9).contains("expects 1 argument, got 0"));
+        assert!(told(11).contains("Did you mean `G.Seen`") && told(11).contains("`Frobnicate`") && told(11).contains("Undefined name `x`"));
+        assert!(told(12).contains("Did you mean `FindPlayer`") && !told(12).contains("SetName") && !told(12).contains("FadeToSkin"));
         // the game's own mistake stays the game's
         assert!(all.iter().any(|p| p.path == "python/vamputil.py" && !p.own) && !all.iter().any(|p| p.path == "python/vamputil.py" && p.own));
         let talk: Vec<_> = all.iter().filter(|p| p.path == "dlg/a/b.dlg").map(|p| (p.place, p.kind)).collect();

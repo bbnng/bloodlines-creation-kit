@@ -67,7 +67,7 @@ impl StageKind {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::GoesOn => "Goes on",
+            Self::GoesOn => "Active",
             Self::Success => "Success",
             Self::Failure => "Failure",
         }
@@ -117,7 +117,7 @@ pub fn add_quest(file: &mut DataFile, title: &str, name: &str) -> Result<[usize;
 pub fn add_stage(file: &mut DataFile, quest: &[usize]) -> Result<usize, String> {
     let there = file.at(quest).map_or(0, |q| stages_of(q).count());
     if there >= MOST_STAGES {
-        return Err(format!("The game has room for {MOST_STAGES} stages in a quest."));
+        return Err(format!("Quests can have at most {MOST_STAGES} stages."));
     }
     file.add(quest, stage(there + 1))?;
     Ok(there + 1)
@@ -127,13 +127,13 @@ pub fn add_stage(file: &mut DataFile, quest: &[usize]) -> Result<usize, String> 
 pub fn quest_problem(quest: &Node) -> Option<String> {
     let ids: Vec<&str> = stages_of(quest).map(|(_, s)| s.get("ID").unwrap_or_default()).collect();
     if ids.is_empty() {
-        return Some("It has no stage, so it can never begin.".into());
+        return Some("Quest has no stages and cannot be started.".into());
     }
     if ids.len() > MOST_STAGES {
-        return Some(format!("The game has room for {MOST_STAGES} stages; it forgets the others."));
+        return Some(format!("Engine limit is {MOST_STAGES} stages; extra stages are ignored."));
     }
     let wrong = ids.iter().enumerate().find(|(i, id)| id.parse() != Ok(i + 1));
-    wrong.map(|(i, id)| format!("Stage {} has the number {id}. The game counts them from the top, so the numbers have to be 1, 2, 3…", i + 1))
+    wrong.map(|(i, id)| format!("Stage {} has ID {id}. Stage IDs must be sequential starting at 1 (1, 2, 3…).", i + 1))
 }
 
 /// A title for scripts that the game cannot mix up with another one.

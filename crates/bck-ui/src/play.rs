@@ -31,11 +31,11 @@ impl EditorState {
     pub fn start_game(&mut self) {
         let Some(map) = self.map().map(|m| m.stem().to_owned()) else { return };
         let Some(folder) = self.settings.game.as_deref().and_then(program_folder) else {
-            self.tell(Tone::Bad, "The game cannot be started", "There is no Vampire.exe in the game's folder.");
+            self.tell(Tone::Bad, "Cannot launch game", "Vampire.exe was not found in the selected game folder.");
             return;
         };
         if runs("Vampire.exe") {
-            self.tell(Tone::Info, "The game is already running", format!("Close it first, or type in its console: map {map}"));
+            self.tell(Tone::Info, "Game is already running", format!("Close it first, or run `map {map}` in the in-game console."));
             return;
         }
         let program = folder.join("Vampire.exe");
@@ -55,7 +55,7 @@ impl EditorState {
             None => alone(),
             Some(_) if is_picture_run() => Ok(()),
             Some(o) if o.is_other_open() => {
-                self.tell(Tone::Bad, "Another Mod Organizer is open", "It is not the one with these mods, and only one can run at a time. Close it, then try again.");
+                self.tell(Tone::Bad, "Another Mod Organizer instance is open", "Close the other Bloodlines Mod Organizer window and try again.");
                 return;
             }
             Some(o) => match o.play(&program, &format!("+map {map}")) {
@@ -63,8 +63,8 @@ impl EditorState {
                 Ok(false) => {
                     self.tell(
                         Tone::Bad,
-                        "The game cannot be started",
-                        "Your mods are in Bloodlines Mod Organizer, but its program was not found. Show it to the editor under Tools > Mod Organizer, or start the game there and type in its console: map ".to_owned() + &map,
+                        "Cannot launch game",
+                        "Bloodlines Mod Organizer executable not found. Locate it in Tools > Mod Organizer, or launch from BMO and run `map ".to_owned() + &map + "` in the console.",
                     );
                     return;
                 }
@@ -74,15 +74,15 @@ impl EditorState {
         match started {
             Ok(()) if !has_blse(&folder) => self.tell(
                 Tone::Bad,
-                "Starting the game without your changes",
-                "The Bloodlines Script Extender (BLSE) is not installed in this game, and mods need it.",
+                "Launching without BLSE",
+                "Bloodlines Script Extender (BLSE) is not installed, so mods will not load.",
             ),
             Ok(()) => self.tell(
                 Tone::Good,
-                format!("Starting the game in {}", self.shown_map_name(&map)),
-                "You begin right in the map, with an empty character and nothing of the story done. Need money? Type in the console (` key): FindPlayer().MoneyAdd(500)",
+                format!("Launching {}", self.shown_map_name(&map)),
+                "Loading directly into the map with a blank test character. Console tip (` key): FindPlayer().MoneyAdd(500)",
             ),
-            Err(e) => self.tell(Tone::Bad, "The game did not start", e),
+            Err(e) => self.tell(Tone::Bad, "Failed to launch game", e),
         }
     }
 
@@ -95,7 +95,7 @@ impl EditorState {
                 self.docs.push(Doc::Log(log));
                 self.front = Some(self.docs.len() - 1);
             }
-            Err(_) => self.tell(Tone::Info, "There is no log yet", "The Bloodlines Script Extender (BLSE) writes it when the game runs."),
+            Err(_) => self.tell(Tone::Info, "No game log found", "BLSE generates blse.log when the game runs."),
         }
     }
 
@@ -104,10 +104,10 @@ impl EditorState {
         let Some(root) = &self.settings.game else { return };
         let folder = mod_dir(root, &self.settings.mod_folder);
         if !folder.is_dir() {
-            self.tell(Tone::Info, "The mod has no folder yet", "It is made when you first save something.");
+            self.tell(Tone::Info, "Mod folder does not exist yet", "It is created automatically on your first save.");
         } else if !is_picture_run()
             && let Err(e) = Process::new("explorer").arg(&folder).spawn() {
-            self.tell(Tone::Bad, "The folder did not open", e.to_string());
+            self.tell(Tone::Bad, "Could not open folder", e.to_string());
         }
     }
 }

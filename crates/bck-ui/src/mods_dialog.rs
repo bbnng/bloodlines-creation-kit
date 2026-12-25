@@ -48,7 +48,7 @@ impl EditorState {
                 list.before = list.order();
                 self.dialog = Some(Dialog::Mods(list));
             }
-            Err(e) => self.tell(Tone::Bad, "Cannot read the mods", e.to_string()),
+            Err(e) => self.tell(Tone::Bad, "Could not load mod list", e.to_string()),
         }
     }
 
@@ -56,12 +56,12 @@ impl EditorState {
         let Some(order) = list(self).map(|l| l.order()) else { return };
         let Some(root) = &self.settings.game else { return };
         if let Err(e) = save_order(root, &order) {
-            self.tell(Tone::Bad, "The order was not saved", e.to_string());
+            self.tell(Tone::Bad, "Could not save load order", e.to_string());
             return;
         }
         self.dialog = None;
-        let map = if self.map().is_some() { "Read everything again (Ctrl+R) to see the map with these mods." } else { "" };
-        self.tell(Tone::Good, "Saved the order of your mods", map);
+        let map = if self.map().is_some() { "Run File > Reload all files (Ctrl+R) to refresh the open map." } else { "" };
+        self.tell(Tone::Good, "Saved mod load order", map);
         self.remount();
     }
 }
@@ -71,7 +71,7 @@ fn lost(k: &Kit, mods: &ModList, m: &BlseModInfo) -> Option<El> {
     let lost: Vec<&Conflict> = mods.conflicts.iter().filter(|c| c.loser == m.folder_name).collect();
     let mut about: Vec<String> = lost.iter().take(5).map(|c| c.sentence()).collect();
     if lost.len() > about.len() {
-        about.push(format!("and {} more: Tools > Conflicts between mods", lost.len() - about.len()));
+        about.push(format!("and {} more (see Tools > Mod conflicts)", lost.len() - about.len()));
     }
     (!lost.is_empty()).then(|| {
         row()
@@ -79,7 +79,7 @@ fn lost(k: &Kit, mods: &ModList, m: &BlseModInfo) -> Option<El> {
             .center_y()
             .help(about.join("\n"))
             .child(theme::glyph(&glyphs::WARNING, 14.0, k.c.warning.fg))
-            .child(muted(k, format!("loses {}", lost.len())).color(k.c.warning.fg))
+            .child(muted(k, format!("{} overridden", lost.len())).color(k.c.warning.fg))
     })
 }
 
@@ -99,12 +99,12 @@ pub fn view(s: &EditorState, k: &'static Kit, mods: &ModList, layer: &mut Vec<El
         let color = if m.enabled { k.c.text_base } else { k.c.text_faint };
         let mut names = col().grow(1.0).min_w(0.0).child(text(m.display_name.clone()).font(k.ty.ui_compact).color(color).truncate());
         let mine = m.folder_name.eq_ignore_ascii_case(s.settings.mod_folder.trim());
-        let about = [m.folder_name.as_str(), m.version.as_deref().unwrap_or(""), if mine { "you are working on this" } else { "" }];
+        let about = [m.folder_name.as_str(), m.version.as_deref().unwrap_or(""), if mine { "active mod" } else { "" }];
         let about: Vec<&str> = about.into_iter().filter(|a| !a.is_empty()).collect();
         names = names.child(muted(k, about.join("  ·  ")).color(k.c.text_faint).truncate());
         let arrows = row()
-            .child(if i > 0 { icon_button(k, &format!("up-{i}"), &glyphs::CHEVRON_UP, "Load earlier", move_to(i - 1)) } else { el().w(20.0) })
-            .child(if i < last { icon_button(k, &format!("down-{i}"), &glyphs::CHEVRON_DOWN, "Load later: wins over the ones above", move_to(i + 1)) } else { el().w(20.0) });
+            .child(if i > 0 { icon_button(k, &format!("up-{i}"), &glyphs::CHEVRON_UP, "Move up (load earlier)", move_to(i - 1)) } else { el().w(20.0) })
+            .child(if i < last { icon_button(k, &format!("down-{i}"), &glyphs::CHEVRON_DOWN, "Move down (higher priority)", move_to(i + 1)) } else { el().w(20.0) });
         rows = rows.child(
             row()
                 .key(format!("mod-row-{}", m.folder_name))
@@ -134,13 +134,13 @@ pub fn view(s: &EditorState, k: &'static Kit, mods: &ModList, layer: &mut Vec<El
         );
     }
     let body = if mods.mods.is_empty() {
-        theme::blank(k, &glyphs::FOLDER, "No mods installed yet", "Your first one is made when you save something.")
+        theme::blank(k, &glyphs::FOLDER, "No mods installed", "Your first mod folder is created automatically when you save.")
     } else {
         rows
     };
-    let mut about = col().w_full().gap(2.0).child(hint(k, "The game loads them from top to bottom. If two change the same thing, the lower one wins."));
+    let mut about = col().w_full().gap(2.0).child(hint(k, "Mods load top to bottom. Lower mods override earlier ones on conflict."));
     if let Some(o) = s.organizer() {
-        about = about.child(hint(k, format!("Bloodlines Mod Organizer (profile {}) follows this order.", o.profile)));
+        about = about.child(hint(k, format!("Synced with Bloodlines Mod Organizer (profile: {}).", o.profile)));
     }
     rune_kit::Dialog::new("mods", "Mods")
         .open(true)

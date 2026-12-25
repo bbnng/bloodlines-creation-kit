@@ -16,7 +16,7 @@ Check these in order:
 5. **Is BLSE loaded?** Open the in-game console (<kbd>&#96;</kbd>), type `blse`, and press Enter. It should print its
    version and active mods. If nothing happens, reinstall
    [BLSE](https://github.com/bbnng/bloodlines-script-extender/releases).
-6. **Is another mod overriding it?** Check **Tools > Conflicts between mods** and verify load order.
+6. **Is another mod overriding it?** Check **Tools > Mod conflicts** and verify load order.
 
 ## All my mods disappeared
 
@@ -34,7 +34,7 @@ save.
 | Issue | Cause and fix |
 |---|---|
 | Added lamp emits no light | Static `light` entities only affect compiled maps. Use `light_dynamic` instead. |
-| Placed NPC isn't visible in-game | Check if **Hidden at first** is checked. Otherwise, your save likely cached the map (see above). |
+| Placed NPC isn't visible in-game | Check if **Start hidden** is checked. Otherwise, your save likely cached the map (see above). |
 | Duplicated NPC wanders off | They are using nearby ambient `interesting_place` markers. In **All properties**, set `interesting_place_groups` to `0`. |
 | Two NPCs standing on the exact same spot | Normal in vanilla maps; one is hidden until a later story stage. |
 | Area is much darker in-game than in the editor | The viewport renders brighter than the in-game lighting. Place a small `light_dynamic` nearby. |
@@ -45,10 +45,10 @@ save.
 | Issue | Cause and fix |
 |---|---|
 | NPC won't talk to the player | Verify a file is assigned in the **Conversation** row and that the NPC isn't set to hostile. |
-| A player reply is missing | The game displays at most four replies at once, or the reply's **Only if** condition evaluated to false. |
+| A player reply is missing | The game displays at most four replies at once, or the reply's **Conditions** evaluated to false. |
 | NPC always starts with the same greeting | Add a start rule for later lines: [Conversations](conversations.md#starting-rules). |
-| Quest never appears in the journal | Something must set stage 1. Check the quest editor to see if stage 1 says "Nothing in the game moves the quest here". |
-| Character's mouth doesn't move during voice lines | The recording is missing lip-sync data. Open **Tools > Voices and lip sync** and click **Make lip sync again**. |
+| Quest never appears in the journal | Something must set stage 1. Check the quest editor to see if stage 1 says "No triggers set this stage yet.". |
+| Character's mouth doesn't move during voice lines | The recording is missing lip-sync data. Open **Tools > Voices & lip sync** and click **Regenerate lip sync**. |
 
 ## Editor issues
 
@@ -58,19 +58,18 @@ save.
 | Entity list is empty or shows raw names | The Bloodlines SDK (`SDKBinaries`) is missing. See [Getting started](getting-started.md#what-you-need). |
 | Can't import custom models | Same cause: the Bloodlines SDK is missing. |
 | Can't find an object I placed | Select it in the entity list and press **F** to focus it. Check category eye icons and press <kbd>Alt</kbd>+<kbd>H</kbd> to unhide everything. |
-| Editor is out of sync after external file edits | Run **File > Read everything again** (<kbd>Ctrl</kbd>+<kbd>R</kbd>). |
+| Editor is out of sync after external file edits | Run **File > Reload all files** (<kbd>Ctrl</kbd>+<kbd>R</kbd>). |
 | Windows SmartScreen warning on launch | The binary is unsigned. Click **More info > Run anyway** if you downloaded it from the official [releases page](https://github.com/bbnng/bloodlines-creation-kit/releases). |
 
 ## Checking the game log
 
-After playing, open **Tools > Log of the last game** to inspect runtime errors. Use **Possible problems** to filter to
-errors, and toggle the mod filter to isolate lines related to your mod.
+After playing, open **Tools > Game log** to inspect runtime errors. Use **Errors & warnings** to filter to errors, and
+toggle the mod filter to isolate lines related to your mod.
 
 ## Reverting changes
 
-- **Single map entity:** Right-click it and choose **Back to the game's version**.
-- **An entire file:** Open **Tools > Show the mod's folder**, delete the unwanted file, then run **File > Read everything
-  again**.
+- **Single map entity:** Right-click it and choose **Revert to vanilla**.
+- **An entire file:** Open **Tools > Open mod folder**, delete the unwanted file, then run **File > Reload all files**.
 
 ## Reporting a bug
 
