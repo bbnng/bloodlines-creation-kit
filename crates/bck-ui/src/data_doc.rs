@@ -655,7 +655,7 @@ fn entry_view(doc: &DataDoc, k: &'static Kit) -> El {
     let above = (1..doc.selected.len()).filter_map(|n| doc.node(&doc.selected[..n]));
     let way: Vec<&str> = above.map(|n| block_title(n).unwrap_or(&n.key)).collect();
     let about = match (node.is_block(), way.is_empty()) {
-        (true, true) => plural(node.children().len(), "entry").replace("entrys", "entries"),
+        (true, true) => plural(node.children().len(), "entry"),
         _ => way.join(" / "),
     };
     let title = if node.is_block() { block_title(node).unwrap_or(&node.key) } else { &node.key };

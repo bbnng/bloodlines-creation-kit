@@ -77,7 +77,7 @@ Common examples:
 
 | Goal | Trigger (**Output event**) | Action |
 |---|---|---|
-| Open a door when a guard dies | Guard: **When killed** | Target the door with **Open** |
+| Open a door when a guard dies | Guard: **On death** | Target the door with **Open** |
 | Play a sound when entering a room | Trigger volume: **When entered** | Target the sound with **PlaySound** |
 | Advance a quest when picking up a note | Note item: **When picked up** | Additional actions: **Set quest stage** |
 
@@ -109,6 +109,6 @@ an entity starts disabled.
 ## Validating and resetting
 
 Run **Tools > Check map** (<kbd>Ctrl</kbd>+<kbd>K</kbd>) to scan for broken target names, invalid inputs, and missing
-assets. Vanilla maps have some pre-existing warnings, so click **Mod only** to filter down to your own edits.
+assets. Vanilla maps have some pre-existing warnings, so click **From mods** to filter down to your own edits.
 
 To revert any vanilla entity to its original state, right-click it and select **Revert to vanilla**.

@@ -190,7 +190,7 @@ impl EditorState {
             return Err("Save your pending changes before running bulk replace.".into());
         }
         let (vfs, folder) = (self.vfs.clone(), self.settings.mod_folder.clone());
-        self.call_in_background(format!("Replacing {} matches", found.len()), move || {
+        self.call_in_background(format!("Replacing {}", plural(found.len(), "match")), move || {
             let done = replace(&vfs, &folder, &texts, &found, &what);
             Box::new(move |s: &mut Self| s.replaced_now(done, false))
         });

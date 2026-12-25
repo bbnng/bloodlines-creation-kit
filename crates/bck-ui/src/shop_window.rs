@@ -175,7 +175,7 @@ impl EditorState {
 pub fn view(doc: &DataDoc, pane: &ShopPane, s: &EditorState, k: &'static Kit, layer: &mut Vec<El>) -> El {
     let faces = SegmentedControl::new(&["Inventory", "File"], Some(usize::from(pane.as_entries)))
         .label("View mode")
-        .segment_size(68.0, 24.0)
+        .segment_size(84.0, 24.0)
         .on_pick(|s: &mut EditorState, i, _| {
             if let Some(p) = front(s).and_then(|d| d.shops.as_mut()) {
                 p.as_entries = i == 1;

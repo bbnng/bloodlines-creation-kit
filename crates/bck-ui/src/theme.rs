@@ -275,5 +275,24 @@ pub fn count(n: usize) -> String {
 
 /// `1 change`, `3 changes`
 pub fn plural(n: usize, one: &str) -> String {
-    if n == 1 { format!("1 {one}") } else { format!("{} {one}s", count(n)) }
+    if n == 1 {
+        return format!("1 {one}");
+    }
+    let many = match one.strip_suffix('y') {
+        Some(stem) if !stem.ends_with(['a', 'e', 'i', 'o', 'u']) => format!("{stem}ies"),
+        _ if one.ends_with("ch") || one.ends_with("sh") || one.ends_with(['s', 'x']) => format!("{one}es"),
+        _ => format!("{one}s"),
+    };
+    format!("{} {many}", count(n))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::plural;
+
+    #[test]
+    fn more_than_one() {
+        let all = [(1, "match"), (2, "match"), (3, "entity"), (2, "entry"), (2, "key"), (0, "file")].map(|(n, one)| plural(n, one));
+        assert_eq!(all, ["1 match", "2 matches", "3 entities", "2 entries", "2 keys", "0 files"]);
+    }
 }
